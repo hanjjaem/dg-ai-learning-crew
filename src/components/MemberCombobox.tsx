@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
-import { ChevronDown, Check, Search, User } from 'lucide-react';
+import React, { useState, useRef, useEffect, useId } from 'react';
+import { ChevronDown, Check, Search } from 'lucide-react';
 import { CrewMember } from '@/lib/types';
 
 interface MemberComboboxProps {
@@ -23,9 +23,12 @@ export default function MemberCombobox({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listId = useId();
+  const searchId = useId();
+  const labelId = useId();
 
-  const selectedMember =
-    members.find((m) => m.id === selectedMemberId) || members[0];
+  const selectedMember = members.find((m) => m.id === selectedMemberId) || members[0];
 
   // 외부 클릭 시 닫기
   useEffect(() => {
@@ -38,130 +41,145 @@ export default function MemberCombobox({
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
-  // 열릴 때 검색창 자동 포커스
+  // 열릴 때 검색창 포커스, Esc 로 닫기
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => searchInputRef.current?.focus(), 80);
-    } else {
-      setSearchQuery('');
+      const timer = window.setTimeout(() => searchInputRef.current?.focus(), 60);
+      return () => window.clearTimeout(timer);
     }
+    setSearchQuery('');
   }, [isOpen]);
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape' && isOpen) {
+      e.stopPropagation();
+      setIsOpen(false);
+      triggerRef.current?.focus();
+    }
+  };
 
   // 검색 필터링 (이름 또는 부서)
   const filteredMembers = members.filter((m) => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
-    return (
-      m.name.toLowerCase().includes(q) ||
-      m.department.toLowerCase().includes(q)
-    );
+    return m.name.toLowerCase().includes(q) || m.department.toLowerCase().includes(q);
   });
 
   return (
-    <div ref={containerRef} className={`relative select-none ${className}`}>
+    <div ref={containerRef} className={`relative ${className}`} onKeyDown={handleKeyDown}>
       {label && (
-        <label className="block text-xs font-bold text-zinc-700 mb-1.5">
+        <span id={labelId} className="mb-1.5 block text-[12px] font-semibold text-ink">
           {label}
-        </label>
+        </span>
       )}
 
-      {/* 닫힌 상태의 커스텀 트리거 (피드백 명시 높이 48px, radius 10px) */}
+      {/* 닫힌 상태의 트리거 */}
       <button
         type="button"
+        ref={triggerRef}
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full min-h-[48px] px-3.5 py-2 bg-white border border-zinc-200 hover:border-zinc-300 rounded-xl flex items-center justify-between gap-3 text-left transition-all duration-200 focus:outline-hidden focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900/10 cursor-pointer shadow-2xs"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? listId : undefined}
+        aria-label={label ? `${label}: ${selectedMember?.name ?? ''}` : undefined}
+        className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-[10px] border border-line bg-canvas px-3.5 py-2 text-left transition-colors hover:border-[#cfcfcf] focus:border-accent focus:outline-none"
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-7 h-7 rounded-full bg-zinc-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-white">
             {selectedMember?.name?.slice(0, 1) || '나'}
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-bold text-zinc-900 truncate">
+            <div className="truncate text-[12px] font-semibold text-ink">
               {selectedMember?.name}
               {selectedMember?.role === 'admin' && (
-                <span className="ml-1 text-[10px] text-zinc-500 font-medium">(총무)</span>
+                <span className="ml-1 text-[10px] font-medium text-faint">(총무)</span>
               )}
             </div>
-            <div className="text-[11px] text-zinc-400 truncate">
-              {selectedMember?.department}
-            </div>
+            <div className="truncate text-[11px] text-faint">{selectedMember?.department}</div>
           </div>
         </div>
 
         <ChevronDown
-          className={`w-4 h-4 text-zinc-400 transition-transform duration-200 shrink-0 ${
-            isOpen ? 'rotate-180 text-zinc-700' : ''
+          className={`size-4 shrink-0 text-faint transition-transform duration-200 ${
+            isOpen ? 'rotate-180 text-ink' : ''
           }`}
+          aria-hidden="true"
         />
       </button>
 
-      {/* 열렸을 때의 커스텀 Combobox 팝오버 메뉴 */}
+      {/* 팝오버 */}
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 z-50 mt-1.5 bg-white border border-zinc-200/90 rounded-2xl shadow-xl overflow-hidden animate-fade-in p-1.5">
-          {/* 상단: 이름 또는 부서 검색 입력창 */}
+        <div className="absolute left-0 right-0 top-full z-50 mt-1.5 animate-fade-in overflow-hidden rounded-[14px] border border-line bg-paper p-1.5 shadow-lg">
           <div className="relative mb-1">
-            <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-2.5 pointer-events-none" />
+            <label htmlFor={searchId} className="sr-only">
+              크루원 검색
+            </label>
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-faint"
+              aria-hidden="true"
+            />
             <input
+              id={searchId}
               ref={searchInputRef}
               type="text"
-              placeholder="이름 또는 부서 검색..."
+              placeholder="이름 또는 부서 검색"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 bg-zinc-50 border border-zinc-200 rounded-lg text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-hidden focus:bg-white focus:border-zinc-900 transition-colors"
+              className="w-full rounded-[8px] border border-line bg-canvas py-1.5 pl-8 pr-3 text-[12px] text-ink transition-colors placeholder:text-faint focus:border-accent focus:bg-paper focus:outline-none"
             />
           </div>
 
-          {/* 15명 크루원 목록 (44px 이상 행 높이, 부드러운 호버 & 체크) */}
-          <div className="max-h-56 overflow-y-auto space-y-0.5 scrollbar-thin">
+          <div
+            id={listId}
+            role="listbox"
+            aria-label="크루원 선택"
+            className="scrollbar-none max-h-56 space-y-0.5 overflow-y-auto"
+          >
             {filteredMembers.length === 0 ? (
-              <div className="p-3 text-center text-xs text-zinc-400">
+              <div className="p-3 text-center text-[12px] text-faint">
                 일치하는 크루원이 없습니다.
               </div>
             ) : (
               filteredMembers.map((m) => {
                 const isSelected = m.id === selectedMemberId;
                 return (
-                  <div
+                  <button
                     key={m.id}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
                     onClick={() => {
                       onSelectMember(m.id);
                       setIsOpen(false);
+                      triggerRef.current?.focus();
                     }}
-                    className={`px-3 py-2 rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
-                      isSelected
-                        ? 'bg-zinc-100/90 text-zinc-900 font-bold'
-                        : 'text-zinc-700 hover:bg-zinc-50'
+                    className={`flex w-full cursor-pointer items-center justify-between rounded-[8px] px-3 py-2 text-left transition-colors ${
+                      isSelected ? 'bg-[#f2f2f2] font-semibold text-ink' : 'text-muted hover:bg-canvas'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div
-                        className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 ${
-                          isSelected
-                            ? 'bg-zinc-900 text-white'
-                            : 'bg-zinc-100 text-zinc-600'
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                          isSelected ? 'bg-ink text-white' : 'bg-[#f2f2f2] text-muted'
                         }`}
                       >
                         {m.name.slice(0, 1)}
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold leading-snug">
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-[12px] font-semibold leading-snug text-ink">
                           {m.name}
                           {m.role === 'admin' && (
-                            <span className="ml-1 text-[10px] text-zinc-500 font-normal">
-                              (총무)
-                            </span>
+                            <span className="ml-1 text-[10px] font-normal text-faint">(총무)</span>
                           )}
-                        </div>
-                        <div className="text-[10px] text-zinc-400 font-normal leading-none mt-0.5">
+                        </span>
+                        <span className="block truncate text-[10px] leading-none text-faint">
                           {m.department}
-                        </div>
-                      </div>
-                    </div>
+                        </span>
+                      </span>
+                    </span>
 
-                    {isSelected && (
-                      <Check className="w-4 h-4 text-zinc-900 shrink-0" />
-                    )}
-                  </div>
+                    {isSelected && <Check className="size-4 shrink-0 text-ink" aria-hidden="true" />}
+                  </button>
                 );
               })
             )}

@@ -9,33 +9,17 @@ interface AIToolLogoProps {
   className?: string;
 }
 
-export default function AIToolLogo({ tool, className = 'w-10 h-10' }: AIToolLogoProps) {
+export default function AIToolLogo({ tool, className = 'size-10' }: AIToolLogoProps) {
   const getToolConfig = () => {
     switch (tool) {
       case 'ChatGPT':
-        return {
-          src: '/logos/chatgpt.svg',
-          bgClass: 'bg-[#10A37F]/10 border-[#10A37F]/20',
-          alt: 'OpenAI ChatGPT 공식 로고',
-        };
+        return { src: '/logos/chatgpt.svg', alt: 'OpenAI ChatGPT 로고' };
       case 'Claude':
-        return {
-          src: '/logos/claude.svg',
-          bgClass: 'bg-[#D97757]/10 border-[#D97757]/20',
-          alt: 'Anthropic Claude 공식 로고',
-        };
+        return { src: '/logos/claude.svg', alt: 'Anthropic Claude 로고' };
       case 'Gemini':
-        return {
-          src: '/logos/gemini.svg',
-          bgClass: 'bg-[#4E95FF]/10 border-[#4E95FF]/20',
-          alt: 'Google Gemini 공식 로고',
-        };
+        return { src: '/logos/gemini.svg', alt: 'Google Gemini 로고' };
       case 'Perplexity':
-        return {
-          src: '/logos/perplexity.svg',
-          bgClass: 'bg-[#20B8CD]/10 border-[#20B8CD]/20',
-          alt: 'Perplexity AI 공식 로고',
-        };
+        return { src: '/logos/perplexity.svg', alt: 'Perplexity 로고' };
       default:
         return null;
     }
@@ -46,13 +30,13 @@ export default function AIToolLogo({ tool, className = 'w-10 h-10' }: AIToolLogo
   if (config) {
     return (
       <div
-        className={`${className} rounded-xl border ${config.bgClass} flex items-center justify-center shrink-0 shadow-2xs p-2 transition-all duration-200`}
+        className={`${className} flex shrink-0 items-center justify-center rounded-[10px] border border-line bg-paper p-2`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={config.src}
           alt={config.alt}
-          className="w-full h-full object-contain select-none pointer-events-none"
+          className="pointer-events-none size-full select-none object-contain"
           loading="lazy"
         />
       </div>
@@ -61,9 +45,9 @@ export default function AIToolLogo({ tool, className = 'w-10 h-10' }: AIToolLogo
 
   return (
     <div
-      className={`${className} rounded-xl bg-zinc-100 text-zinc-700 border border-zinc-200 flex items-center justify-center shrink-0 shadow-2xs`}
+      className={`${className} flex shrink-0 items-center justify-center rounded-[10px] border border-line bg-[#f4f4f4] text-muted`}
     >
-      <Bot className="w-5 h-5" />
+      <Bot className="size-5" aria-hidden="true" />
     </div>
   );
 }

@@ -219,9 +219,14 @@ export class ChallengeStorage {
     }
   }
 
-  public static getDailyReport(dateString: string = getKSTDateString()): DailyReport {
-    const members = this.getMembers();
-    const submissions = this.getSubmissions().filter((s) => s.date === dateString);
+  public static getDailyReport(
+    dateString: string = getKSTDateString(),
+    source?: { members?: CrewMember[]; submissions?: PromptSubmission[] }
+  ): DailyReport {
+    const members = source?.members ?? this.getMembers();
+    const submissions = (source?.submissions ?? this.getSubmissions()).filter(
+      (s) => s.date === dateString
+    );
     const submittedMemberIds = new Set(submissions.map((s) => s.memberId));
 
     const submittedMembers = members.filter((m) => submittedMemberIds.has(m.id));
@@ -243,9 +248,12 @@ export class ChallengeStorage {
     };
   }
 
-  public static getMemberSummaries(): MemberSummary[] {
-    const members = this.getMembers();
-    const submissions = this.getSubmissions();
+  public static getMemberSummaries(source?: {
+    members?: CrewMember[];
+    submissions?: PromptSubmission[];
+  }): MemberSummary[] {
+    const members = source?.members ?? this.getMembers();
+    const submissions = source?.submissions ?? this.getSubmissions();
     const todayKST = getKSTDateString();
     const recent5Days = getRecentWeekdays(5);
 

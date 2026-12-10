@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Link2,
-  Sparkles,
   Image as ImageIcon,
   Code2,
   Upload,
@@ -16,6 +15,7 @@ import confetti from 'canvas-confetti';
 import { CrewMember, AIToolType, PromptCategory, ShowcaseType } from '@/lib/types';
 import { ChallengeStorage } from '@/lib/storage';
 import { validateShareUrl } from '@/lib/calculations';
+import { useDialog } from '@/lib/useDialog';
 import MemberCombobox from './MemberCombobox';
 
 interface SharePromptDrawerProps {
@@ -32,6 +32,12 @@ const CATEGORIES: PromptCategory[] = [
   '데이터분석',
   '번역/외국어',
   '기타',
+];
+
+const SHOWCASE_TABS: { id: ShowcaseType; label: string; icon: React.ReactNode }[] = [
+  { id: 'prompt', label: '대화 링크', icon: <Link2 className="size-3.5" aria-hidden="true" /> },
+  { id: 'image', label: '그림', icon: <ImageIcon className="size-3.5" aria-hidden="true" /> },
+  { id: 'html', label: 'HTML', icon: <Code2 className="size-3.5" aria-hidden="true" /> },
 ];
 
 export default function SharePromptDrawer({
@@ -55,7 +61,7 @@ export default function SharePromptDrawer({
   // 이미지 아티팩트 필드
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [imageTool, setImageTool] = useState<AIToolType>('ChatGPT');
+  const [imageTool] = useState<AIToolType>('ChatGPT');
 
   // HTML 아티팩트 필드
   const [htmlCode, setHtmlCode] = useState<string>('');
@@ -66,6 +72,7 @@ export default function SharePromptDrawer({
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useDialog(isOpen, onClose);
 
   useEffect(() => {
     if (isOpen) {
@@ -90,13 +97,13 @@ export default function SharePromptDrawer({
     }
   }, [promptUrl, showcaseTab]);
 
-  // 이미지 파일 선택 처리 (동구_공모전 방식)
+  // 이미지 파일 선택 처리
   const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      setUrlError('이미지 파일(PNG, JPG, WebP)만 업로드 가능합니다.');
+      setUrlError('이미지 파일(PNG, JPG, WebP)만 업로드할 수 있습니다.');
       return;
     }
 
@@ -113,7 +120,7 @@ export default function SharePromptDrawer({
     setUrlError(null);
     setSuccessMessage(null);
 
-    // 1. 프롬프트 링크 제출일 때
+    // 1. 프롬프트 링크 제출
     if (showcaseTab === 'prompt') {
       const validation = validateShareUrl(promptUrl);
       if (!validation.valid) {
@@ -140,7 +147,7 @@ export default function SharePromptDrawer({
       return;
     }
 
-    // 2. 이미지 전시 제출일 때
+    // 2. 이미지 전시 제출
     if (showcaseTab === 'image') {
       if (!imagePreview) {
         setUrlError('전시할 이미지 파일을 선택해주세요.');
@@ -173,7 +180,7 @@ export default function SharePromptDrawer({
       return;
     }
 
-    // 3. HTML 웹 아티팩트 제출일 때
+    // 3. HTML 아티팩트 제출
     if (showcaseTab === 'html') {
       if (!htmlCode.trim()) {
         setUrlError('전시할 HTML 코드를 입력해주세요.');
@@ -230,97 +237,98 @@ export default function SharePromptDrawer({
 
   if (!isOpen) return null;
 
+  const inputClass =
+    'w-full rounded-[10px] border border-line bg-canvas px-3.5 py-2.5 text-[12px] text-ink transition-colors placeholder:text-faint hover:border-[#cfcfcf] focus:border-accent focus:bg-paper focus:outline-none';
+
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden select-none">
+    <div className="fixed inset-0 z-50 overflow-hidden">
       {/* 배경 오버레이 */}
       <div
         onClick={onClose}
-        className="absolute inset-0 bg-zinc-900/40 backdrop-blur-xs transition-opacity"
+        aria-hidden="true"
+        className="absolute inset-0 bg-black/30 backdrop-blur-[2px] animate-fade-in"
       />
 
-      {/* 우측 슬라이드 드로어 패널 */}
-      <div className="absolute inset-y-0 right-0 max-w-lg w-full bg-white shadow-2xl flex flex-col z-10 animate-slide-left border-l border-[#e8ebe9]">
-        {/* 드로어 헤더 */}
-        <div className="p-6 border-b border-[#e8ebe9] flex items-center justify-between">
+      {/* 우측 슬라이드 드로어 */}
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="share-drawer-title"
+        tabIndex={-1}
+        className="absolute inset-y-0 right-0 z-10 flex w-full max-w-lg flex-col border-l border-line bg-paper shadow-2xl animate-slide-left focus:outline-none"
+      >
+        {/* 헤더 */}
+        <div className="flex items-start justify-between gap-4 border-b border-line p-6">
           <div>
-            <h2 className="text-base font-bold text-[#111312] flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#087a5b]" />
+            <h2 id="share-drawer-title" className="text-[15px] font-bold text-ink">
               지식 및 산출물 공유
             </h2>
-            <p className="text-xs text-[#717875] mt-0.5">
-              프롬프트 링크, 생성 이미지, 인터랙티브 HTML을 크루와 공유하세요.
+            <p className="mt-1 text-[12px] text-muted">
+              프롬프트 링크, 생성 이미지, 인터랙티브 HTML을 크루와 나눠보세요.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#717875] hover:text-[#111312] hover:bg-[#f6f8f7] transition-colors cursor-pointer"
+            data-autofocus
+            aria-label="공유 창 닫기"
+            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-paper text-muted transition-colors hover:border-[#cfcfcf] hover:text-ink"
           >
-            <X className="w-5 h-5" />
+            <X className="size-4" aria-hidden="true" />
           </button>
         </div>
 
-        {/* 탭 전환: 💬 프롬프트 / 🎨 이미지 / ⚡️ HTML */}
-        <div className="px-6 pt-4 pb-2 border-b border-[#e8ebe9] bg-[#fafbfa]">
-          <div className="grid grid-cols-3 gap-1 bg-[#eef1ef] p-1 rounded-[10px]">
-            <button
-              type="button"
-              onClick={() => setShowcaseTab('prompt')}
-              className={`py-1.5 rounded-[8px] text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                showcaseTab === 'prompt'
-                  ? 'bg-white text-[#111312] shadow-2xs'
-                  : 'text-[#717875] hover:text-[#111312]'
-              }`}
-            >
-              <Link2 className="w-3.5 h-3.5" />
-              <span>대화 링크</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowcaseTab('image')}
-              className={`py-1.5 rounded-[8px] text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                showcaseTab === 'image'
-                  ? 'bg-white text-[#111312] shadow-2xs'
-                  : 'text-[#717875] hover:text-[#111312]'
-              }`}
-            >
-              <ImageIcon className="w-3.5 h-3.5" />
-              <span>그림 전시</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowcaseTab('html')}
-              className={`py-1.5 rounded-[8px] text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                showcaseTab === 'html'
-                  ? 'bg-white text-[#111312] shadow-2xs'
-                  : 'text-[#717875] hover:text-[#111312]'
-              }`}
-            >
-              <Code2 className="w-3.5 h-3.5" />
-              <span>HTML 전시</span>
-            </button>
+        {/* 탭 */}
+        <div className="border-b border-line bg-canvas px-6 py-3">
+          <div
+            className="flex items-center gap-1 rounded-full border border-line bg-paper p-1"
+            role="tablist"
+            aria-label="공유 종류"
+          >
+            {SHOWCASE_TABS.map((tab) => {
+              const isActive = showcaseTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setShowcaseTab(tab.id)}
+                  className={`flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full text-[12px] font-semibold transition-colors ${
+                    isActive ? 'bg-ink text-white' : 'text-muted hover:bg-[#f2f2f2] hover:text-ink'
+                  }`}
+                >
+                  {tab.icon}
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* 폼 본문 */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-5">
+        {/* 폼 */}
+        <form onSubmit={handleSubmit} className="flex-1 space-y-5 overflow-y-auto p-6">
           {successMessage && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200/80 rounded-xl flex items-center gap-2 text-xs font-semibold text-emerald-800">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-[10px] border border-accent/25 bg-accent-soft p-3 text-[12px] font-semibold text-accent"
+            >
+              <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
               <span>{successMessage}</span>
             </div>
           )}
 
           {urlError && (
-            <div className="p-3 bg-rose-50 border border-rose-200/80 rounded-xl flex items-center gap-2 text-xs font-medium text-rose-800">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-[10px] border border-[#e6c9c8] bg-[#fbf3f3] p-3 text-[12px] font-medium text-[#8a3b38]"
+            >
+              <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
               <span>{urlError}</span>
             </div>
           )}
 
-          {/* 1. 작성자 선택 (커스텀 Combobox) */}
           <MemberCombobox
             label="작성자 (본인 확인)"
             members={members}
@@ -328,218 +336,237 @@ export default function SharePromptDrawer({
             onSelectMember={setSelectedMemberId}
           />
 
-          {/* 2-A. 프롬프트 링크 폼 */}
+          {/* A. 대화 링크 */}
           {showcaseTab === 'prompt' && (
             <>
               <div>
-                <label className="block text-xs font-bold text-[#111312] mb-1.5 flex items-center justify-between">
+                <label
+                  htmlFor="share-url"
+                  className="mb-1.5 flex items-center justify-between text-[12px] font-semibold text-ink"
+                >
                   <span>AI 대화 Share 링크</span>
                   {detectedTool && (
-                    <span className="text-[11px] font-bold text-[#087a5b] bg-[#eaf5f1] px-2 py-0.5 rounded-full">
-                      ✓ {detectedTool} 감지됨
+                    <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold text-accent">
+                      {detectedTool} 감지됨
                     </span>
                   )}
                 </label>
                 <div className="relative">
-                  <Link2 className="w-4 h-4 text-[#717875] absolute left-3.5 top-3 pointer-events-none" />
+                  <Link2
+                    className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-faint"
+                    aria-hidden="true"
+                  />
                   <input
+                    id="share-url"
                     type="url"
                     required
+                    aria-invalid={Boolean(urlError)}
                     placeholder="https://chatgpt.com/share/..."
                     value={promptUrl}
                     onChange={(e) => setPromptUrl(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#f6f8f7] border border-[#e8ebe9] rounded-[10px] text-xs font-mono text-[#111312] focus:outline-hidden focus:bg-white focus:border-[#087a5b] transition-colors"
+                    className={`${inputClass} pl-10 font-mono`}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#111312] mb-1.5">
+                <label htmlFor="share-title" className="mb-1.5 block text-[12px] font-semibold text-ink">
                   프롬프트 제목
                 </label>
                 <input
+                  id="share-title"
                   type="text"
                   placeholder="예: 공공 조례 상충 검토 요약 프롬프트"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#f6f8f7] border border-[#e8ebe9] rounded-[10px] text-xs text-[#111312] focus:outline-hidden focus:bg-white focus:border-[#087a5b] transition-colors"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#111312] mb-1.5">
-                  핵심 프롬프트 구문 (선택)
+                <label htmlFor="share-snippet" className="mb-1.5 block text-[12px] font-semibold text-ink">
+                  핵심 프롬프트 구문 <span className="font-normal text-faint">(선택)</span>
                 </label>
                 <textarea
+                  id="share-snippet"
                   rows={3}
-                  placeholder="대화방에서 가장 효과적이었던 핵심 프롬프트를 복사해 넣어주세요."
+                  placeholder="대화에서 가장 효과적이었던 프롬프트를 붙여넣어 주세요."
                   value={snippet}
                   onChange={(e) => setSnippet(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#f6f8f7] border border-[#e8ebe9] rounded-[10px] text-xs text-[#111312] focus:outline-hidden focus:bg-white focus:border-[#087a5b] transition-colors font-mono"
+                  className={`${inputClass} font-mono`}
                 />
               </div>
             </>
           )}
 
-          {/* 2-B. 그림 전시 폼 (동구_공모전 UX) */}
+          {/* B. 그림 */}
           {showcaseTab === 'image' && (
             <>
               <div>
-                <label className="block text-xs font-bold text-[#111312] mb-1.5">
+                <label htmlFor="share-image-title" className="mb-1.5 block text-[12px] font-semibold text-ink">
                   작품 제목
                 </label>
                 <input
+                  id="share-image-title"
                   type="text"
                   required
                   placeholder="예: 2026 동구 초량 불빛 야경 축제 포스터"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#f6f8f7] border border-[#e8ebe9] rounded-[10px] text-xs text-[#111312] focus:outline-hidden focus:bg-white focus:border-[#087a5b] transition-colors"
+                  className={inputClass}
                 />
               </div>
 
-              {/* 이미지 파일 업로더 (드래그앤드롭 박스) */}
               <div>
-                <label className="block text-xs font-bold text-[#111312] mb-1.5">
-                  생성 이미지 파일 (PNG, JPG, WebP)
-                </label>
+                <span className="mb-1.5 block text-[12px] font-semibold text-ink">
+                  생성 이미지 파일 <span className="font-normal text-faint">(PNG, JPG, WebP)</span>
+                </span>
                 <input
                   type="file"
                   ref={fileInputRef}
                   accept="image/*"
                   onChange={handleImageFileChange}
-                  className="hidden"
+                  className="sr-only"
+                  aria-label="생성 이미지 파일 선택"
                 />
-                <div
+                <button
+                  type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-[#e8ebe9] hover:border-[#087a5b] bg-[#fafbfa] hover:bg-[#f6f8f7] rounded-[12px] p-6 text-center cursor-pointer transition-colors"
+                  className="w-full cursor-pointer rounded-[12px] border border-dashed border-[#d4d4d4] bg-canvas p-6 text-center transition-colors hover:border-accent hover:bg-accent-soft/40"
                 >
                   {imagePreview ? (
                     <div className="space-y-2">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={imagePreview}
-                        alt="미리보기"
-                        className="max-h-48 mx-auto rounded-lg object-contain shadow-xs"
+                        alt="업로드한 이미지 미리보기"
+                        className="mx-auto max-h-48 rounded-[8px] object-contain"
                       />
-                      <p className="text-[11px] text-[#087a5b] font-bold">
+                      <p className="text-[11px] font-semibold text-accent">
                         클릭하여 다른 이미지로 변경
                       </p>
                     </div>
                   ) : (
-                    <div className="space-y-1.5 text-[#717875]">
-                      <Upload className="w-6 h-6 mx-auto text-[#087a5b]" />
-                      <div className="text-xs font-bold text-[#111312]">
-                        클릭하여 이미지 업로드
-                      </div>
-                      <p className="text-[11px]">최대 10MB (Midjourney, DALL-E, 캔바 등)</p>
+                    <div className="space-y-1.5 text-muted">
+                      <Upload className="mx-auto size-6 text-accent" aria-hidden="true" />
+                      <div className="text-[12px] font-semibold text-ink">클릭하여 이미지 업로드</div>
+                      <p className="text-[11px] text-faint">최대 10MB · Midjourney, DALL·E, 캔바 등</p>
                     </div>
                   )}
-                </div>
+                </button>
+                {imageFile && <p className="mt-1.5 text-[11px] text-faint">{imageFile.name}</p>}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#111312] mb-1.5">
+                <label htmlFor="share-image-prompt" className="mb-1.5 block text-[12px] font-semibold text-ink">
                   이미지 생성에 사용한 프롬프트
                 </label>
                 <textarea
+                  id="share-image-prompt"
                   rows={3}
                   required
-                  placeholder="이미지를 만들기 위해 AI에 입력했던 프롬프트 영문/한글 전문을 적어주세요."
+                  placeholder="이미지를 만들 때 AI에 입력한 프롬프트 전문을 적어주세요."
                   value={rawPrompt}
                   onChange={(e) => setRawPrompt(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#f6f8f7] border border-[#e8ebe9] rounded-[10px] text-xs text-[#111312] focus:outline-hidden focus:bg-white focus:border-[#087a5b] transition-colors font-mono"
+                  className={`${inputClass} font-mono`}
                 />
               </div>
             </>
           )}
 
-          {/* 2-C. HTML 전시 폼 (Claude 아티팩트 방식) */}
+          {/* C. HTML */}
           {showcaseTab === 'html' && (
             <>
               <div>
-                <label className="block text-xs font-bold text-[#111312] mb-1.5">
-                  웹 위젯 / 대시보드 제목
+                <label htmlFor="share-html-title" className="mb-1.5 block text-[12px] font-semibold text-ink">
+                  웹 위젯 · 대시보드 제목
                 </label>
                 <input
+                  id="share-html-title"
                   type="text"
                   required
                   placeholder="예: 취득세 및 지방세 간이 계산기 위젯"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#f6f8f7] border border-[#e8ebe9] rounded-[10px] text-xs text-[#111312] focus:outline-hidden focus:bg-white focus:border-[#087a5b] transition-colors"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#111312] mb-1.5 flex items-center justify-between">
+                <label
+                  htmlFor="share-html-code"
+                  className="mb-1.5 flex items-center justify-between text-[12px] font-semibold text-ink"
+                >
                   <span>인터랙티브 HTML 코드</span>
-                  <span className="text-[10px] text-[#717875]">단일 HTML 파일 권장</span>
+                  <span className="text-[10px] font-normal text-faint">단일 HTML 파일 권장</span>
                 </label>
                 <textarea
+                  id="share-html-code"
                   rows={8}
                   required
                   placeholder="<!DOCTYPE html><html><head>...</head><body>...</body></html>"
                   value={htmlCode}
                   onChange={(e) => setHtmlCode(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#111312] text-emerald-400 border border-[#e8ebe9] rounded-[10px] text-xs font-mono focus:outline-hidden transition-colors"
+                  className="w-full rounded-[10px] border border-[#2a2a2a] bg-ink px-3.5 py-2.5 font-mono text-[11px] text-[#9fe3c9] transition-colors focus:border-accent focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#111312] mb-1.5">
+                <label htmlFor="share-html-prompt" className="mb-1.5 block text-[12px] font-semibold text-ink">
                   이 HTML을 만든 AI 프롬프트
                 </label>
                 <textarea
+                  id="share-html-prompt"
                   rows={2}
-                  placeholder="AI에게 요구했던 지시문 프롬프트를 적어주세요."
+                  placeholder="AI에게 요청했던 지시문을 적어주세요."
                   value={rawPrompt}
                   onChange={(e) => setRawPrompt(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#f6f8f7] border border-[#e8ebe9] rounded-[10px] text-xs text-[#111312] focus:outline-hidden focus:bg-white focus:border-[#087a5b] transition-colors font-mono"
+                  className={`${inputClass} font-mono`}
                 />
               </div>
             </>
           )}
 
-          {/* 3. 업무 분야 카테고리 */}
-          <div>
-            <label className="block text-xs font-bold text-[#111312] mb-1.5">
-              업무 분야 카테고리
-            </label>
-            <div className="grid grid-cols-3 gap-1.5">
-              {CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCategory(cat)}
-                  className={`py-2 px-3 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer border ${
-                    category === cat
-                      ? 'bg-[#087a5b] text-white border-[#087a5b]'
-                      : 'bg-white text-[#717875] border-[#e8ebe9] hover:bg-[#f6f8f7]'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
+          {/* 업무 분야 */}
+          <fieldset>
+            <legend className="mb-1.5 block text-[12px] font-semibold text-ink">업무 분야</legend>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+              {CATEGORIES.map((cat) => {
+                const isActive = category === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategory(cat)}
+                    aria-pressed={isActive}
+                    className={`h-9 cursor-pointer rounded-full border px-3 text-[11px] font-semibold transition-colors ${
+                      isActive
+                        ? 'border-ink bg-ink text-white'
+                        : 'border-line bg-paper text-muted hover:border-[#cfcfcf] hover:text-ink'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
             </div>
-          </div>
+          </fieldset>
 
-          {/* 제출 버튼 */}
-          <div className="pt-2">
+          <div className="pt-1">
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-12 bg-[#0f1714] hover:bg-[#202724] active:scale-[0.99] text-white font-bold text-xs rounded-[10px] shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+              className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-semibold text-white transition-colors hover:bg-[#262626] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Send className="w-4 h-4" />
+              <Send className="size-4" aria-hidden="true" />
               <span>
                 {isSubmitting
                   ? '등록 중...'
                   : showcaseTab === 'image'
-                  ? '그림 갤러리에 전시하기'
-                  : showcaseTab === 'html'
-                  ? 'HTML 위젯 등록하기'
-                  : '오늘의 프롬프트 공유 완료'}
+                    ? '그림 갤러리에 전시하기'
+                    : showcaseTab === 'html'
+                      ? 'HTML 위젯 등록하기'
+                      : '오늘의 프롬프트 공유 완료'}
               </span>
             </button>
           </div>
