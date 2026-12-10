@@ -4,12 +4,12 @@ import React from 'react';
 import {
   Trophy,
   Flame,
-  AlertCircle,
-  CheckCircle2,
   Users,
   Wallet,
   Download,
-  CreditCard,
+  HeartHandshake,
+  CheckCircle2,
+  MinusCircle,
 } from 'lucide-react';
 import { DailyReport, MemberSummary } from '@/lib/types';
 import { formatCurrency } from '@/lib/calculations';
@@ -28,39 +28,40 @@ export default function AttendanceBoard({
     .sort((a, b) => b.consecutiveStreak - a.consecutiveStreak || b.totalSubmissions - a.totalSubmissions)
     .slice(0, 3);
 
-  // 8만 원 회비 납부 현황 연산
+  // 보증금 확인 현황
   const paidCount = memberSummaries.filter((s) => s.member.depositPaid).length;
   const totalTargetAmount = memberSummaries.length * 80000;
   const currentCollectedAmount = paidCount * 80000;
   const collectionRate = memberSummaries.length > 0 ? Math.round((paidCount / memberSummaries.length) * 100) : 0;
+  const pendingCount = memberSummaries.length - paidCount;
 
   const handleDownloadCSV = () => {
     const headers = [
       '소속 부서',
       '이름',
       '역할',
-      '회비 납부 상태',
-      '납부 금액',
+      '보증금 확인',
+      '보증금 금액',
       '총 제출 횟수',
-      '미제출 횟수',
-      '누적 벌금(차감)',
-      '남은 회비 잔액',
+      '후원 횟수',
+      '크루 후원금',
+      '보증금 잔액',
       '연속 스트릭',
-      '오늘 제출 여부',
+      '오늘 인증 여부',
     ];
 
     const rows = memberSummaries.map((s) => [
       s.member.department,
       s.member.name,
       s.member.role === 'admin' ? '총무' : '크루원',
-      s.member.depositPaid ? '완납' : '미납(입금대기)',
+      s.member.depositPaid ? '확인 완료' : '확인 전',
       s.member.depositPaid ? '80,000원' : '0원',
       s.totalSubmissions,
       s.missedCount,
       `${s.penaltyAmount}원`,
       `${s.remainingBalance}원`,
       `${s.consecutiveStreak}일`,
-      s.submittedToday ? '완료' : '미제출',
+      s.submittedToday ? '인증 완료' : '아직',
     ]);
 
     const csvContent =
@@ -69,247 +70,274 @@ export default function AttendanceBoard({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `러닝크루_2기_출석정산표_${dailyReport.date}.csv`);
+    link.setAttribute('download', `러닝크루_2기_출석후원표_${dailyReport.date}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
 
   return (
-    <div className="space-y-4">
-      {/* 1. 2기 회비 8만 원 실시간 납부 현황 배너 */}
-      <div className="bg-white rounded-[16px] p-5 border border-[#e8ebe9] shadow-2xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+    <div className="space-y-3">
+      {/* 1. 2기 보증금 확인 현황 */}
+      <div className="rounded-[16px] border border-line bg-paper p-5">
+        <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#eaf5f1] text-[#087a5b] flex items-center justify-center font-bold shrink-0">
-              <CreditCard className="w-5 h-5" />
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+              <HeartHandshake className="size-4.5" aria-hidden="true" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h4 className="text-sm font-bold text-[#111312]">
-                  2기 초기 회비(80,000원) 납부 현황
-                </h4>
-                <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-[#eaf5f1] text-[#087a5b]">
-                  {paidCount}/{memberSummaries.length}명 완납 ({collectionRate}%)
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-[14px] font-bold text-ink">2기 보증금(80,000원) 확인 현황</h2>
+                <span className="num rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent">
+                  {paidCount}/{memberSummaries.length}명 확인 ({collectionRate}%)
                 </span>
               </div>
-              <p className="text-xs text-[#717875] mt-0.5">
-                현재 수납액: <strong className="text-[#087a5b] font-mono">{formatCurrency(currentCollectedAmount)}</strong> / 목표 {formatCurrency(totalTargetAmount)}
+              <p className="num mt-0.5 text-[12px] text-muted">
+                확인된 보증금 {formatCurrency(currentCollectedAmount)} · 전체 {formatCurrency(totalTargetAmount)}
               </p>
             </div>
           </div>
 
-          <span className="text-xs text-[#717875] self-start sm:self-auto font-medium">
-            미납 {memberSummaries.length - paidCount}명 입금 대기 중
+          <span className="self-start text-[12px] font-medium text-muted sm:self-auto">
+            {pendingCount > 0 ? `아직 확인 전 ${pendingCount}명` : '전원 확인 완료'}
           </span>
         </div>
 
-        {/* 진행 바 */}
-        <div className="w-full h-2 bg-[#f0f2f1] rounded-full overflow-hidden">
+        {/* 진행 바 (transform 기반) */}
+        <div
+          className="relative h-1.5 w-full overflow-hidden rounded-full bg-[#f0f0f0]"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={collectionRate}
+          aria-label="보증금 확인 비율"
+        >
           <div
-            className="h-full bg-[#087a5b] rounded-full transition-all duration-500"
-            style={{ width: `${collectionRate}%` }}
+            className="absolute inset-0 origin-left rounded-full bg-accent transition-transform duration-500 ease-out motion-reduce:transition-none"
+            style={{ transform: `scaleX(${collectionRate / 100})` }}
           />
         </div>
       </div>
 
-      {/* 2. 명예의 전당 (슬레이트 블랙 미니멀 배너) */}
-      <div className="bg-[#0f1714] rounded-[16px] p-5 text-white shadow-xs">
-        <div className="flex items-center justify-between mb-3">
+      {/* 2. 명예의 전당 */}
+      <div className="rounded-[16px] bg-ink p-5 text-white">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Trophy className="w-4 h-4 text-[#78c3a9]" />
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#dcefe8]">
-              연속 참여 STREAK TOP 3 (Hall of Fame)
-            </h4>
+            <Trophy className="size-4 text-[#b9dfd1]" aria-hidden="true" />
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#e6f2ee]">
+              연속 참여 streak top 3
+            </h2>
           </div>
-          <span className="text-[11px] text-[#98a09c]">러닝 페이스를 이끄는 크루원</span>
+          <span className="text-[11px] text-[#a3a3a3]">러닝 페이스를 이끄는 크루원</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           {topStreaks.map((item, idx) => (
             <div
               key={item.member.id}
-              className="bg-white/5 border border-white/10 rounded-[10px] p-3 flex items-center justify-between"
+              className="flex items-center justify-between rounded-[12px] border border-white/10 bg-white/[0.06] p-3"
             >
               <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-[6px] bg-[#087a5b] text-white font-bold text-xs flex items-center justify-center">
+                <span className="num flex size-5 items-center justify-center rounded-full bg-white text-[11px] font-bold text-ink">
                   {idx + 1}
                 </span>
                 <div>
-                  <div className="text-xs font-bold text-white">{item.member.name}</div>
-                  <div className="text-[10px] text-[#98a09c]">{item.member.department}</div>
+                  <div className="text-[12px] font-semibold text-white">{item.member.name}</div>
+                  <div className="text-[10px] text-[#a3a3a3]">{item.member.department}</div>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-[#78c3a9]">
-                <Flame className="w-3.5 h-3.5 fill-[#78c3a9]" />
-                {item.consecutiveStreak}일 연속
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#b9dfd1]">
+                <Flame className="size-3.5" aria-hidden="true" />
+                <span className="num">{item.consecutiveStreak}일</span> 연속
               </span>
             </div>
           ))}
         </div>
       </div>
 
-      {/* 3. 3대 핵심 지표 카드 */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-white p-4 rounded-[12px] border border-[#e8ebe9] shadow-2xs">
-          <div className="flex items-center gap-1.5 text-[#717875] text-xs font-medium mb-1">
-            <Users className="w-3.5 h-3.5 text-[#717875]" />
-            <span>오늘 출석 인원</span>
+      {/* 3. 3대 핵심 지표 */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-[14px] border border-line bg-paper p-4">
+          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-muted">
+            <Users className="size-3.5" aria-hidden="true" />
+            <span>오늘의 참여</span>
           </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-xl font-extrabold text-[#111312] font-mono">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="num text-[20px] font-bold leading-none text-ink">
               {dailyReport.submittedMembers.length}/{dailyReport.totalMembersCount}명
             </span>
-            <span className="text-xs font-bold text-[#087a5b] bg-[#eaf5f1] px-2 py-0.5 rounded-full">
-              {dailyReport.submissionRate}% ON PACE
+            <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold text-accent">
+              {dailyReport.submissionRate > 0 ? `${dailyReport.submissionRate}% 참여` : '아직 시작 전'}
             </span>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-[12px] border border-[#e8ebe9] shadow-2xs">
-          <div className="flex items-center gap-1.5 text-[#717875] text-xs font-medium mb-1">
-            <AlertCircle className="w-3.5 h-3.5 text-rose-500" />
-            <span>미제출자 (차감 대상)</span>
+        <div className="rounded-[14px] border border-line bg-paper p-4">
+          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-muted">
+            <MinusCircle className="size-3.5" aria-hidden="true" />
+            <span>오늘 쉬어간 크루</span>
           </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-xl font-extrabold text-rose-600 font-mono">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="num text-[20px] font-bold leading-none text-ink">
               {dailyReport.missedMembers.length}명
             </span>
-            <span className="text-xs font-medium text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">
-              각 2,000원
+            <span className="rounded-full bg-[#f4f4f4] px-2 py-0.5 text-[10px] font-semibold text-muted">
+              1회 2,000원 후원
             </span>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-[12px] border border-[#e8ebe9] shadow-2xs">
-          <div className="flex items-center gap-1.5 text-[#717875] text-xs font-medium mb-1">
-            <Wallet className="w-3.5 h-3.5 text-[#087a5b]" />
-            <span>오늘 발생 총 벌금</span>
+        <div className="rounded-[14px] border border-line bg-paper p-4">
+          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-muted">
+            <Wallet className="size-3.5" aria-hidden="true" />
+            <span>오늘 쌓인 크루 후원금</span>
           </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-lg font-black text-zinc-900 font-mono">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="num text-[20px] font-bold leading-none text-ink">
               {formatCurrency(dailyReport.totalPenaltyPool)}
             </span>
-            <span className="text-[11px] text-zinc-400">자동 연산</span>
+            <span className="text-[10px] text-faint">자동 적립</span>
           </div>
         </div>
       </div>
 
       {/* 4. 전체 정산표 */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-zinc-200/90 shadow-xs">
-        <div className="flex items-center justify-between gap-2 mb-3">
+      <div className="rounded-[16px] border border-line bg-paper p-4 sm:p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">
-              실시간 출석부 & 회비 장부
-            </h3>
-            <p className="text-[11px] text-zinc-400">
-              총무 개입 없이 시스템이 23:59에 자동 정산합니다.
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
+              실시간 출석부 · 크루 후원 장부
+            </h2>
+            <p className="mt-0.5 text-[11px] text-faint">
+              총무 개입 없이 23:59에 자동으로 정산됩니다.
             </p>
           </div>
 
           <button
             type="button"
             onClick={handleDownloadCSV}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl shadow-xs transition-colors cursor-pointer"
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-3.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#262626]"
           >
-            <Download className="w-3.5 h-3.5" />
-            CSV 엑셀 다운로드
+            <Download className="size-3.5" aria-hidden="true" />
+            CSV 다운로드
           </button>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="w-full min-w-[760px] border-collapse text-left text-[11px]">
+            <caption className="sr-only">
+              크루원별 보증금 확인, 오늘 인증, 후원 횟수와 보증금 잔액
+            </caption>
             <thead>
-              <tr className="border-b border-zinc-100 text-[11px] font-bold text-zinc-400">
-                <th className="py-2.5 px-3">소속 / 크루원</th>
-                <th className="py-2.5 text-center">회비 납부</th>
-                <th className="py-2.5 text-center">오늘 출석</th>
-                <th className="py-2.5 text-center">최근 잔디</th>
-                <th className="py-2.5 text-center">연속</th>
-                <th className="py-2.5 text-center">총 제출</th>
-                <th className="py-2.5 text-center">미제출</th>
-                <th className="py-2.5 text-right px-3">남은 회비 잔액</th>
+              <tr className="border-b border-line text-[10px] font-semibold uppercase tracking-[0.08em] text-faint">
+                <th scope="col" className="w-[26%] whitespace-nowrap px-3 py-2.5 font-semibold">
+                  소속 · 크루원
+                </th>
+                <th scope="col" className="w-[11%] whitespace-nowrap py-2.5 text-center font-semibold">
+                  보증금
+                </th>
+                <th scope="col" className="w-[11%] whitespace-nowrap py-2.5 text-center font-semibold">
+                  오늘 인증
+                </th>
+                <th scope="col" className="w-[12%] whitespace-nowrap py-2.5 text-center font-semibold">
+                  최근 5일
+                </th>
+                <th scope="col" className="w-[8%] whitespace-nowrap py-2.5 text-center font-semibold">
+                  연속
+                </th>
+                <th scope="col" className="w-[8%] whitespace-nowrap py-2.5 text-center font-semibold">
+                  총 제출
+                </th>
+                <th scope="col" className="w-[9%] whitespace-nowrap py-2.5 text-center font-semibold">
+                  후원
+                </th>
+                <th scope="col" className="w-[13%] whitespace-nowrap px-3 py-2.5 text-right font-semibold">
+                  보증금 잔액
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100">
+            <tbody className="divide-y divide-[#f0f0f0]">
               {memberSummaries.map((s) => (
-                <tr key={s.member.id} className="hover:bg-zinc-50/70 transition-colors">
-                  <td className="py-2.5 px-3">
+                <tr key={s.member.id} className="transition-colors hover:bg-canvas">
+                  <td className="px-3 py-2.5">
                     <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-md bg-zinc-100 text-zinc-700 font-bold text-xs flex items-center justify-center shrink-0">
+                      <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#f4f4f4] text-[11px] font-bold text-muted">
                         {s.member.name.slice(0, 1)}
                       </div>
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-zinc-900">{s.member.name}</span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 whitespace-nowrap">
+                          <span className="font-semibold text-ink">{s.member.name}</span>
                           {s.member.role === 'admin' && (
-                            <span className="text-[10px] px-1 py-0.2 rounded-sm bg-zinc-100 text-zinc-700 font-bold">
+                            <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-[9px] font-bold text-accent">
                               총무
                             </span>
                           )}
                         </div>
-                        <span className="text-[10px] text-zinc-400 block">
-                          {s.member.department}
-                        </span>
+                        <span className="block whitespace-nowrap text-[10px] text-faint">{s.member.department}</span>
                       </div>
                     </div>
                   </td>
 
-                  {/* 8만원 회비 납부 상태 열 */}
                   <td className="py-2.5 text-center">
                     {s.member.depositPaid ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                        8만 완납
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
+                        <CheckCircle2 className="size-3" aria-hidden="true" />8만 확인
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200/60">
-                        입금대기
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[#f4f4f4] px-2 py-0.5 text-[10px] font-medium text-muted">
+                        확인 전
                       </span>
                     )}
                   </td>
 
                   <td className="py-2.5 text-center">
                     {s.submittedToday ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
-                        <CheckCircle2 className="w-3 h-3" />
-                        인증완료
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
+                        <CheckCircle2 className="size-3" aria-hidden="true" />
+                        인증 완료
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200/60">
-                        <AlertCircle className="w-3 h-3" />
-                        미제출
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#f4f4f4] px-2 py-0.5 text-[10px] font-medium text-muted">
+                        아직
                       </span>
                     )}
                   </td>
 
                   <td className="py-2.5">
-                    <div className="flex items-center justify-center gap-1">
+                    <div
+                      className="flex items-center justify-center gap-1"
+                      role="img"
+                      aria-label={`최근 5일 중 ${s.recentDaysStatus.filter((d) => d.submitted).length}일 인증`}
+                    >
                       {s.recentDaysStatus.map((day) => (
                         <span
                           key={day.date}
-                          title={`${day.date}: ${day.submitted ? '출석' : '미제출'}`}
-                          className={`w-3 h-3 rounded-xs ${
-                            day.submitted ? 'bg-emerald-500' : 'bg-zinc-200'
+                          title={`${day.date}: ${day.submitted ? '인증' : '쉬어감'}`}
+                          className={`size-3 rounded-[3px] ${
+                            day.submitted ? 'bg-accent' : 'bg-[#ebebeb]'
                           }`}
                         />
                       ))}
                     </div>
                   </td>
 
-                  <td className="py-2.5 text-center font-bold text-zinc-700">
+                  <td className="num py-2.5 text-center font-semibold text-muted">
                     {s.consecutiveStreak}일
                   </td>
 
-                  <td className="py-2.5 text-center font-medium text-zinc-600">
-                    {s.totalSubmissions}회
+                  <td className="num py-2.5 text-center text-muted">{s.totalSubmissions}회</td>
+
+                  <td className="num py-2.5 text-center">
+                    {s.missedCount > 0 ? (
+                      <span className="font-semibold text-ink">{s.missedCount}회</span>
+                    ) : (
+                      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
+                        개근
+                      </span>
+                    )}
                   </td>
 
-                  <td className="py-2.5 text-center font-bold text-rose-600">
-                    {s.missedCount}회
-                  </td>
-
-                  <td className="py-2.5 text-right px-3 font-mono font-bold text-zinc-900">
+                  <td className="num px-3 py-2.5 text-right font-semibold text-ink">
                     {formatCurrency(s.remainingBalance)}
                   </td>
                 </tr>
