@@ -23,7 +23,7 @@
 >
 > 1. **크리스마스트리 만들기** · [「북항, 불 켜는 밤」 바로 열기](https://hanjjaem.github.io/dg-ai-learning-crew/session16/tree/) · [복사해 쓸 프롬프트](session16/prompts.md)
 >    직접 코드를 고쳐 볼 때만 [실습용 시작 폴더(ZIP)](https://hanjjaem.github.io/dg-ai-learning-crew/session16/bukhang-start.zip)를 받아 압축을 풉니다. 보기만 할 때는 필요 없습니다.
-> 2. **북항 불꽃축제** · [「불꽃놀이」 함께 쏘기](https://donggu-fireworks.bs-dg.workers.dev)
+> 2. **북항 불꽃축제** · [「불꽃놀이」 함께 쏘기](https://donggu-fireworks.bs-dg.workers.dev) · [영상 「GOOD BYE 2026」 보기 (1분 43초)](https://hanjjaem.github.io/dg-ai-learning-crew/session16/GOODBYE_2026.mp4)
 >    지금 접속한 사람들과 같은 하늘에 불꽃이 터집니다. 돔구장과 야시장은 상상으로 지은 것입니다. ([혼자 쏘는 예비 주소](https://hanjjaem.github.io/dg-ai-learning-crew/session16/fireworks/))
 
 **새 교육자료 만들기:** [교육주제 → 인터뷰 → 시나리오 → 웹 발표자료 워크플로우](workflows/education-web-deck/README.md). 에이전트에게 주제를 전달하고 인터뷰로 시나리오를 함께 확정하면 단일 HTML 제작·검증까지 진행합니다.
