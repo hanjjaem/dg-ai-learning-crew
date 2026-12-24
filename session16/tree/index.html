@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>북항, 불 켜는 밤</title>
+  <meta name="claude:search" content="눈 내리는 부산 북항 밤바다 위에 빛 입자로 된 크리스마스트리가 떠오르는 3D 가상 공간입니다. 불을 켜고, 이름을 적으면 빛이 글자로 바뀌고, 화면을 누르면 불꽃이 터집니다. 도시를 바꾸면 날씨에 따라 하늘이 달라집니다.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 불을 켜기 전 첫 화면 -->
+  <section id="intro">
+    <h1>오늘 밤,<br>북항에 불을 켭니다</h1>
+    <button id="light" type="button">불 켜기</button>
+    <p id="hint">소리를 켜고 보세요</p>
+  </section>
+
+  <!-- 지금 날씨 -->
+  <aside id="weather" hidden>
+    <strong id="temp"></strong>
+    <span id="place"></span>
+    <small id="source"></small>
+  </aside>
+
+  <!-- 도시 고르기 (weather.js의 places에서 만들어져요) -->
+  <nav id="cities" hidden aria-label="도시"></nav>
+
+  <!-- 이름 쓰기 -->
+  <p id="tip" hidden>누르면 불꽃, 끌면 둘러보기</p>
+  <form id="write" hidden>
+    <input id="name" type="text" maxlength="24" placeholder="이름을 적어 보세요" aria-label="빛으로 쓸 글자" autocomplete="off">
+    <button type="submit">빛으로 쓰기</button>
+  </form>
+
+  <footer id="foot" hidden>
+    <button id="sound" type="button">소리 끄기</button>
+    <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>
+  </footer>
+
+  <!-- 도구 -->
+  <script src="lib/three.bundle.js"></script>
+
+  <!-- 입력 → 처리 → 출력 -->
+  <script src="saved-weather.js"></script>  <!-- 저장해 둔 날씨 -->
+  <script src="weather.js"></script>        <!-- 입력: 날씨를 받아 온다 -->
+  <script src="rule.js"></script>           <!-- 처리: 내가 정한 규칙 -->
+  <script src="world.js"></script>          <!-- 출력: 3D 공간 -->
+  <script src="main.js"></script>           <!-- 위 파일들을 이어 준다 -->
+</body>
+</html>
