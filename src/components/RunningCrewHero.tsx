@@ -51,232 +51,246 @@ export default function RunningCrewHero({
   onOpenShareDrawer,
   onExplorePrompts,
 }: RunningCrewHeroProps) {
-  const paceRate = dailyReport.submissionRate || 74;
-  const maxStreak = Math.max(...memberSummaries.map((m) => m.consecutiveStreak), 6);
-  const remainingForFinish = Math.max(0, dailyReport.totalMembersCount - dailyReport.submittedMembers.length);
+  const paceRate = Math.min(100, Math.max(0, dailyReport.submissionRate ?? 0));
+  const markerLeft = Math.min(97, Math.max(3, paceRate));
+  const maxStreak = Math.max(...memberSummaries.map((m) => m.consecutiveStreak), 0);
+  const totalMembers = dailyReport.totalMembersCount;
+  const submittedCount = dailyReport.submittedMembers.length;
+  const remainingForFinish = Math.max(0, totalMembers - submittedCount);
 
-  // 셀 레벨에 따른 배경 클래스
+  // 셀 레벨에 따른 배경 클래스 (강조색 한 가지의 농도 차)
   const getCellClass = (level: number) => {
     switch (level) {
       case 1:
-        return 'bg-[#dcefe8]';
+        return 'bg-[#e4f2ec]';
       case 2:
-        return 'bg-[#b7dfd1]';
+        return 'bg-[#b9dfd1]';
       case 3:
-        return 'bg-[#78c3a9]';
+        return 'bg-[#6fbfa2]';
       case 4:
-        return 'bg-[#087a5b]';
+        return 'bg-accent';
       default:
-        return 'bg-[#eef1ef]';
+        return 'bg-[#f0f0f0]';
     }
   };
 
   return (
-    <section className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-      {/* 1. 좌측 메시지 & CTA (lg:col-span-5) */}
-      <div className="lg:col-span-5 space-y-6">
-        <div className="text-xs font-extrabold tracking-widest text-[#087a5b] uppercase">
+    <section className="relative grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-16">
+      {/* 히어로 은은한 Glow (장식, 화면 낭독기에서는 숨김) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 -top-24 -z-10 h-[420px] overflow-hidden"
+      >
+        <div className="h-full w-full bg-[radial-gradient(closest-side,rgba(8,122,91,0.10),rgba(8,122,91,0.03)_55%,transparent)]" />
+      </div>
+
+      {/* 1. 좌측 메시지 & CTA */}
+      <div className="space-y-7 lg:col-span-5">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-faint">
           AI Running Crew · Season 02
         </div>
 
-        <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-extrabold text-[#111312] leading-[1.08] tracking-[-0.04em]">
-          함께 쌓는<br />
-          <span className="text-[#087a5b]">AI 학습 페이스</span>
+        <h1 className="text-[40px] font-extrabold leading-[1.05] tracking-[-0.045em] text-ink sm:text-[52px] lg:text-[58px]">
+          함께 쌓는
+          <br />
+          AI 학습 페이스
         </h1>
 
-        <p className="text-base sm:text-lg text-[#717875] leading-relaxed max-w-lg font-normal">
-          러닝을 직접 그리지 않고, 러닝처럼 느끼게 합니다. 챌린지 제출은 페이스가 되고,
-          연속 참여는 스트릭이 되고, 팀의 누적 성과는 Finish line까지의 거리로 쌓입니다.
+        <p className="max-w-lg text-[15px] leading-relaxed text-muted">
+          매일 하나의 프롬프트를 나누며 함께 달립니다. 오늘의 인증은 페이스가 되고,
+          연속 참여는 스트릭이 되고, 크루가 쌓은 기록은 완주까지의 거리가 됩니다.
         </p>
 
-        {/* 액션: [ + 프롬프트 공유 ] + [ 프롬프트 아카이브 → ] 나란히 배치 */}
-        <div className="flex flex-wrap items-center gap-3 pt-1">
+        <div className="flex flex-wrap items-center gap-2.5 pt-1">
           <button
             type="button"
             onClick={onOpenShareDrawer}
-            className="h-11 px-5 rounded-[10px] bg-[#0f1714] hover:bg-[#202724] active:scale-[0.99] text-white font-bold text-xs transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            className="flex h-11 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[#262626] active:translate-y-px"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="size-4" aria-hidden="true" />
             <span>프롬프트 공유</span>
           </button>
 
           <button
             type="button"
             onClick={onExplorePrompts}
-            className="h-11 px-5 rounded-[10px] bg-white hover:bg-zinc-50 border border-[#e8ebe9] text-[#111312] font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
+            className="flex h-11 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-paper px-5 text-[13px] font-semibold text-ink transition-colors hover:border-[#cfcfcf] hover:bg-canvas"
           >
-            <span>프롬프트 아카이브</span>
-            <ArrowRight className="w-3.5 h-3.5 text-[#717875]" />
+            <span>아카이브 둘러보기</span>
+            <ArrowRight className="size-4 text-faint" aria-hidden="true" />
           </button>
         </div>
 
         {/* 하단 인라인 메타데이터 */}
-        <div className="pt-4 flex items-center gap-6 text-xs text-[#717875]">
-          <span>
-            <strong className="text-[#111312] font-extrabold">15명</strong> 참여 중
-          </span>
-          <span>
-            <strong className="text-[#111312] font-extrabold">{maxStreak}일</strong> 연속 참여
-          </span>
-          <span>
-            <strong className="text-[#111312] font-extrabold">{submissions.length}건</strong> 프롬프트 공유
-          </span>
-        </div>
+        <dl className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-3 text-[12px] text-muted">
+          <div>
+            함께 달리는 크루 <span className="num text-[14px] font-bold text-ink">{totalMembers}명</span>
+          </div>
+          <div aria-hidden="true" className="text-[#d4d4d4]">
+            ·
+          </div>
+          <div>
+            최장 연속 <span className="num text-[14px] font-bold text-ink">{maxStreak}일</span>
+          </div>
+          <div aria-hidden="true" className="text-[#d4d4d4]">
+            ·
+          </div>
+          <div>
+            공유된 프롬프트 <span className="num text-[14px] font-bold text-ink">{submissions.length}건</span>
+          </div>
+        </dl>
       </div>
 
-      {/* 2. 우측 시그니처 러닝 데이터 패널 (lg:col-span-7) */}
-      <div className="lg:col-span-7 bg-white border border-[#e8ebe9] rounded-[16px] p-6 sm:p-8 shadow-xs space-y-6">
-        {/* 패널 헤더: Week / Date */}
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-extrabold tracking-widest text-[#717875] uppercase">
-            Week 04
-          </span>
-          <span className="text-xs text-[#98a09c] font-medium">
-            Sep 3 — Sep 9
-          </span>
-        </div>
-
-        {/* TEAM PACE & Number */}
-        <div>
-          <div className="text-xs font-bold text-[#717875] tracking-wider mb-1">
-            TEAM PACE
+      {/* 2. 우측 러닝 데이터 패널 */}
+      <div className="lg:col-span-7">
+        <div className="space-y-7 rounded-[20px] border border-line bg-paper p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-8">
+          {/* 패널 헤더 */}
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink">
+              오늘의 팀 페이스
+            </span>
+            <span className="num text-[11px] text-faint" suppressHydrationWarning>
+              {dailyReport.date}
+            </span>
           </div>
-          <div className="flex items-baseline gap-2.5">
-            <span className="text-5xl sm:text-6xl font-black text-[#111312] tracking-tighter leading-none">
+
+          {/* TEAM PACE 숫자 */}
+          <div className="flex items-baseline gap-3">
+            <span className="num text-[56px] font-extrabold leading-none tracking-[-0.05em] text-ink sm:text-[64px]">
               {paceRate}%
             </span>
-            <span className="text-xs font-black text-[#087a5b] uppercase tracking-wide">
-              ON PACE
-            </span>
-          </div>
-        </div>
-
-        {/* 얇은 Horizontal Progress Rail (러닝 트랙 메타포) */}
-        <div className="relative h-14 pt-3">
-          {/* 베이스 레일 */}
-          <div className="absolute left-0 right-0 top-5 h-1.5 bg-[#eef1ef] rounded-full" />
-
-          {/* 진행 레일 */}
-          <div
-            className="absolute left-0 top-5 h-1.5 bg-[#087a5b] rounded-full transition-all duration-500"
-            style={{ width: `${Math.min(100, Math.max(10, paceRate))}%` }}
-          />
-
-          {/* 러너 닷 (현재 위치) */}
-          <div
-            className="absolute top-3 w-5 h-5 rounded-full bg-white border-[5px] border-[#087a5b] -translate-x-1/2 shadow-xs transition-all duration-500"
-            style={{ left: `${Math.min(100, Math.max(10, paceRate))}%` }}
-          />
-
-          {/* 텍스트 레이블: START, 현재 페이스, FINISH */}
-          <span className="absolute left-0 top-9 text-[11px] font-semibold text-[#98a09c]">
-            START
-          </span>
-          <span
-            className="absolute top-9 text-[11px] font-bold text-[#717875] -translate-x-1/2 whitespace-nowrap"
-            style={{ left: `${Math.min(100, Math.max(10, paceRate))}%` }}
-          >
-            현재 페이스
-          </span>
-          <span className="absolute right-0 top-0 text-[11px] font-medium text-[#717875]">
-            FINISH · {dailyReport.totalMembersCount}명 완주
-          </span>
-        </div>
-
-        {/* 3대 핵심 Stats (구분선 Grid) */}
-        <div className="grid grid-cols-3 border-y border-[#e8ebe9] py-4 divide-x divide-[#e8ebe9]">
-          <div className="pr-4">
-            <strong className="block text-2xl sm:text-3xl font-bold text-[#111312] tracking-tight">
-              {dailyReport.submittedMembers.length}
-            </strong>
-            <span className="block mt-1 text-xs text-[#717875] font-normal">
-              이번 주 제출
-            </span>
-          </div>
-
-          <div className="px-4">
-            <strong className="block text-2xl sm:text-3xl font-bold text-[#111312] tracking-tight">
-              {submissions.length}
-            </strong>
-            <span className="block mt-1 text-xs text-[#717875] font-normal">
-              프롬프트 공유
-            </span>
-          </div>
-
-          <div className="pl-4">
-            <strong className="block text-2xl sm:text-3xl font-bold text-[#111312] tracking-tight">
-              {maxStreak}
-            </strong>
-            <span className="block mt-1 text-xs text-[#717875] font-normal">
-              day streak
-            </span>
-          </div>
-        </div>
-
-        {/* LAST 28 DAYS Activity Grid (28개 사각형) */}
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold text-[#111312] uppercase tracking-wider">
-              LAST 28 DAYS
-            </h3>
-            <span className="text-[11px] text-[#717875]">
-              활동이 많을수록 진하게 표시
-            </span>
-          </div>
-
-          <div className="grid grid-cols-14 gap-1.5">
-            {LAST_28_DAYS.map((day, idx) => (
-              <div
-                key={idx}
-                title={day.tip}
-                className={`aspect-square rounded-[4px] transition-all duration-150 cursor-pointer hover:scale-110 ${getCellClass(
-                  day.level
-                )}`}
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+              <span
+                className={`size-1.5 rounded-full ${paceRate > 0 ? 'bg-accent' : 'bg-[#cfcfcf]'}`}
+                aria-hidden="true"
               />
-            ))}
-          </div>
-        </div>
-
-        {/* 하단 2개 서브 카드 (오늘의 챌린지 + Next finish) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
-          {/* 카드 1: 오늘의 챌린지 */}
-          <div className="bg-[#f7f8f7] border border-[#e8ebe9] rounded-[12px] p-4 flex items-center justify-between gap-3">
-            <div>
-              <span className="text-[11px] font-bold text-[#717875] block">
-                오늘의 챌린지
-              </span>
-              <strong className="text-sm font-bold text-[#111312] block mt-0.5">
-                AI 업무 프롬프트 인증
-              </strong>
-              <p className="text-[11px] text-[#717875] mt-1">
-                평일 23:59 마감 · 현재 {dailyReport.submittedMembers.length}명 참여
-              </p>
-            </div>
-            <div className="text-right shrink-0">
-              <span className="block text-xl font-black text-[#087a5b]">
-                {dailyReport.submittedMembers.length}/{dailyReport.totalMembersCount}
-              </span>
-              <span className="text-[10px] text-[#717875] font-medium">크루원</span>
-            </div>
+              {paceRate >= 100 ? 'Finish' : paceRate > 0 ? 'On pace' : 'Start'}
+            </span>
           </div>
 
-          {/* 카드 2: Next Finish */}
-          <div className="bg-[#f7f8f7] border border-[#e8ebe9] rounded-[12px] p-4 flex items-center justify-between gap-3">
-            <div>
-              <span className="text-[11px] font-bold text-[#717875] block">
-                Next finish
+          {/* 러닝 트랙 (진행 바는 transform으로만 움직입니다) */}
+          <div className="relative h-14 pt-3">
+            <div className="absolute inset-x-0 top-5 h-1.5 rounded-full bg-[#f0f0f0]" />
+
+            <div
+              className="absolute inset-y-0 left-0 top-5 h-1.5 w-full origin-left rounded-full bg-accent transition-transform duration-500 ease-out motion-reduce:transition-none"
+              style={{ transform: `scaleX(${paceRate / 100})` }}
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={paceRate}
+              aria-label="오늘 팀 페이스"
+            />
+
+            <div
+              className="absolute top-3 size-5 -translate-x-1/2 rounded-full border-[5px] border-accent bg-paper shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+              style={{ left: `${markerLeft}%` }}
+              aria-hidden="true"
+            />
+
+            <span className="absolute left-0 top-9 text-[11px] font-medium text-faint">START</span>
+            {paceRate > 0 && (
+              <span
+                className="absolute top-9 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold text-muted"
+                style={{ left: `${markerLeft}%` }}
+              >
+                현재 페이스
               </span>
-              <strong className="text-sm font-bold text-[#111312] block mt-0.5">
-                {remainingForFinish} submissions left
-              </strong>
-              <p className="text-[11px] text-[#717875] mt-1">
-                오늘 100% 완주까지 {remainingForFinish}개의 인증이 남았습니다.
-              </p>
+            )}
+            <span className="absolute right-0 top-0 text-[11px] font-medium text-faint">
+              FINISH · <span className="num">{totalMembers}</span>명
+            </span>
+          </div>
+
+          {/* 3대 핵심 Stats */}
+          <dl className="grid grid-cols-3 divide-x divide-line border-y border-line py-5">
+            <div className="pr-4">
+              <dd className="num block text-[26px] font-bold leading-none tracking-[-0.03em] text-ink">
+                {submittedCount}
+              </dd>
+              <dt className="mt-2 block text-[11px] text-muted">오늘 제출</dt>
             </div>
-            <div className="w-8 h-8 rounded-[8px] bg-white border border-[#e8ebe9] flex items-center justify-center text-[#717875] shrink-0 shadow-2xs">
-              <span className="text-xs font-mono font-bold text-[#087a5b]">
-                {remainingForFinish}
-              </span>
+
+            <div className="px-4">
+              <dd className="num block text-[26px] font-bold leading-none tracking-[-0.03em] text-ink">
+                {submissions.length}
+              </dd>
+              <dt className="mt-2 block text-[11px] text-muted">프롬프트 공유</dt>
+            </div>
+
+            <div className="pl-4">
+              <dd className="num block text-[26px] font-bold leading-none tracking-[-0.03em] text-ink">
+                {maxStreak}
+              </dd>
+              <dt className="mt-2 block text-[11px] text-muted">연속 참여일</dt>
+            </div>
+          </dl>
+
+          {/* 최근 28일 활동 */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
+                최근 28일 활동
+              </h2>
+              <span className="text-[11px] text-faint">활동이 많을수록 진하게</span>
+            </div>
+
+            <div
+              className="grid grid-cols-14 gap-1 sm:grid-cols-28"
+              role="img"
+              aria-label="최근 28일 크루 활동 히트맵"
+            >
+              {LAST_28_DAYS.map((day, idx) => (
+                <div
+                  key={idx}
+                  title={day.tip}
+                  className={`aspect-square rounded-[3px] ${getCellClass(day.level)}`}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* 하단 2개 서브 카드 */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex items-center justify-between gap-3 rounded-[14px] border border-line bg-canvas p-4">
+              <div>
+                <span className="block text-[11px] font-semibold text-faint">오늘의 챌린지</span>
+                <strong className="mt-0.5 block text-[13px] font-bold text-ink">
+                  AI 업무 프롬프트 인증
+                </strong>
+                <p className="mt-1 text-[11px] text-muted">
+                  평일 23:59 마감 · <span className="num">{submittedCount}</span>명 참여
+                </p>
+              </div>
+              <div className="shrink-0 text-right">
+                <span className="num block text-[18px] font-bold text-ink">
+                  {submittedCount}/{totalMembers}
+                </span>
+                <span className="text-[10px] text-faint">크루원</span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-[14px] border border-line bg-canvas p-4">
+              <div>
+                <span className="block text-[11px] font-semibold text-faint">완주까지</span>
+                <strong className="mt-0.5 block text-[13px] font-bold text-ink">
+                  {remainingForFinish > 0 ? (
+                    <>
+                      <span className="num">{remainingForFinish}</span>개 인증 남음
+                    </>
+                  ) : (
+                    '오늘 전원 완주!'
+                  )}
+                </strong>
+                <p className="mt-1 text-[11px] text-muted">
+                  {remainingForFinish > 0
+                    ? '오늘 100% 완주까지 조금만 더 달려요.'
+                    : '오늘은 후원금이 쌓이지 않았어요.'}
+                </p>
+              </div>
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-paper">
+                <span className="num text-[11px] font-bold text-accent">{remainingForFinish}</span>
+              </div>
             </div>
           </div>
         </div>

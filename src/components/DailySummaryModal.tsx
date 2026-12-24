@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Copy, Check, X, Share2, Sparkles } from 'lucide-react';
+import { Copy, Check, X, Share2 } from 'lucide-react';
 import { DailyReport, PromptSubmission, MemberSummary } from '@/lib/types';
 import { getKoreanDayOfWeek } from '@/lib/calculations';
+import { useDialog } from '@/lib/useDialog';
 
 interface DailySummaryModalProps {
   dailyReport: DailyReport;
@@ -17,21 +18,23 @@ export default function DailySummaryModal({
 }: DailySummaryModalProps) {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+  const panelRef = useDialog(isOpen, () => setIsOpen(false));
 
   const dayOfWeek = getKoreanDayOfWeek(dailyReport.date);
   const todayTopPrompts = submissions.slice(0, 3);
+  const totalMembers = dailyReport.totalMembersCount;
 
-  // 긴 URL을 완전히 걷어내고 사람 눈에 편안하게 정돈된 요약 텍스트
+  // 긴 URL을 걷어내고 단톡방에 바로 붙일 수 있는 요약 텍스트
   const generateCleanNoticeText = (): string => {
     const lines: string[] = [
-      `📢 [AI 러닝크루 2기] ${dailyReport.date}(${dayOfWeek}) 1일 1프롬프트 마감`,
+      `📢 [AI 러닝크루 2기] ${dailyReport.date}(${dayOfWeek}) 오늘의 기록`,
       `━━━━━━━━━━━━━━━━━`,
-      `🔥 오늘 출석률: ${dailyReport.submissionRate}% (${dailyReport.submittedMembers.length}/${dailyReport.totalMembersCount}명 완료)`,
+      `오늘 참여: ${dailyReport.submissionRate}% (${dailyReport.submittedMembers.length}/${totalMembers}명)`,
       ``,
     ];
 
     if (todayTopPrompts.length > 0) {
-      lines.push(`💡 오늘의 베스트 프롬프트 Pick:`);
+      lines.push(`💡 오늘의 베스트 프롬프트`);
       todayTopPrompts.forEach((p, idx) => {
         const dept = p.department ? `[${p.department}] ` : '';
         lines.push(`${idx + 1}. ${p.title} (${p.aiTool} · ${dept}${p.memberName})`);
@@ -40,14 +43,16 @@ export default function DailySummaryModal({
     }
 
     if (dailyReport.missedMembers.length > 0) {
-      lines.push(`⚠️ 오늘 미제출 크루원 (차감 2,000원):`);
+      lines.push(
+        `🌱 오늘의 크루 후원: ${dailyReport.missedMembers.length}명 · 1인 2,000원씩 크루 후원금으로 적립`
+      );
       const missedNames = dailyReport.missedMembers
         .map((m) => `${m.department ? `[${m.department}] ` : ''}${m.name}`)
         .join(', ');
-      lines.push(missedNames);
+      lines.push(`쉬어간 크루: ${missedNames}`);
       lines.push(``);
     } else {
-      lines.push(`🎉 경축! 15명 크루원 전원 100% 제출 완료 (벌금 0원 세이프) 🥳`);
+      lines.push(`🎉 오늘은 전원 참여! 후원금이 쌓이지 않았어요 🥳`);
       lines.push(``);
     }
 
@@ -64,78 +69,78 @@ export default function DailySummaryModal({
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      alert('클립보드 복사에 실패했습니다.');
+      /* 클립보드를 쓸 수 없는 브라우저에서는 조용히 무시합니다 */
     }
   };
 
   return (
     <>
-      {/* 우측 하단 플로팅 트리거 버튼 (Linear 스타일) */}
-      <aside aria-label="데일리 요약 리포트 버튼" className="fixed bottom-6 right-6 z-30">
+      {/* 우측 하단 플로팅 트리거 (총무 전용) */}
+      <aside aria-label="단톡방 공유 요약" className="fixed bottom-6 right-6 z-30">
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="px-4 py-2.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold shadow-lg shadow-zinc-900/15 flex items-center gap-2 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer border border-zinc-700"
+          className="flex cursor-pointer items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-[12px] font-semibold text-white shadow-lg shadow-black/10 transition-colors hover:bg-[#262626]"
         >
-          <Share2 className="w-3.5 h-3.5 text-zinc-300" />
+          <Share2 className="size-3.5" aria-hidden="true" />
           <span>단톡방 공유 요약</span>
         </button>
       </aside>
 
-      {/* 모달 팝업 */}
       {isOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="summary-modal-title"
-          className="fixed inset-0 z-50 bg-zinc-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-        >
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-zinc-200">
-            {/* 모달 헤더 */}
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-zinc-100 text-zinc-900 flex items-center justify-center">
-                  <Sparkles className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 id="summary-modal-title" className="text-xs font-bold text-zinc-900">
-                    단톡방 공유 요약
-                  </h3>
-                  <p className="text-[10px] text-zinc-500">긴 URL을 없애고 핵심만 정돈된 텍스트입니다.</p>
-                </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px] animate-fade-in">
+          <div
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="summary-modal-title"
+            tabIndex={-1}
+            className="w-full max-w-md rounded-[18px] border border-line bg-paper p-5 shadow-xl focus:outline-none"
+          >
+            <div className="mb-3 flex items-start justify-between gap-2">
+              <div>
+                <h2 id="summary-modal-title" className="text-[13px] font-bold text-ink">
+                  단톡방 공유 요약
+                </h2>
+                <p className="mt-0.5 text-[11px] text-muted">
+                  긴 URL 없이 오늘의 기록만 정돈한 텍스트입니다.
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="p-1 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 cursor-pointer transition-colors"
+                data-autofocus
+                aria-label="요약 창 닫기"
+                className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-[#cfcfcf] hover:text-ink"
               >
-                <X className="w-4 h-4" />
+                <X className="size-4" aria-hidden="true" />
               </button>
             </div>
 
-            {/* 정돈된 텍스트 박스 */}
-            <div className="p-3.5 bg-zinc-50 rounded-xl border border-zinc-200 text-xs font-mono text-zinc-800 leading-relaxed whitespace-pre-wrap mb-3 select-all">
+            <div className="mb-3 max-h-[46vh] select-all overflow-y-auto whitespace-pre-wrap rounded-[10px] border border-line bg-canvas p-3.5 font-mono text-[11px] leading-relaxed text-ink">
               {generateCleanNoticeText()}
             </div>
 
-            {/* 복사 버튼 */}
             <button
               type="button"
               onClick={handleCopy}
-              className="w-full py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer active:scale-[0.99]"
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-ink py-2.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#262626]"
             >
               {copied ? (
                 <>
-                  <Check className="w-4 h-4 text-emerald-400" />
-                  <span>클립보드에 복사 완료!</span>
+                  <Check className="size-4 text-[#9fe3c9]" aria-hidden="true" />
+                  <span>클립보드에 복사했어요</span>
                 </>
               ) : (
                 <>
-                  <Copy className="w-4 h-4 text-zinc-300" />
+                  <Copy className="size-4 text-white/70" aria-hidden="true" />
                   <span>원클릭 텍스트 복사</span>
                 </>
               )}
             </button>
+            <p aria-live="polite" className="sr-only">
+              {copied ? '요약 텍스트를 클립보드에 복사했습니다.' : ''}
+            </p>
           </div>
         </div>
       )}

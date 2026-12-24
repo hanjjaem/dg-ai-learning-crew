@@ -9,15 +9,14 @@ import {
   ExternalLink,
   Code2,
   Eye,
-  Sparkles,
   Flame,
   Calendar,
   User,
   Building2,
 } from 'lucide-react';
 import { PromptSubmission } from '@/lib/types';
-import AIToolLogo from './AIToolLogo';
 import { ChallengeStorage } from '@/lib/storage';
+import { useDialog } from '@/lib/useDialog';
 
 interface ArtifactViewerModalProps {
   submission: PromptSubmission | null;
@@ -35,42 +34,37 @@ export default function ArtifactViewerModal({
   const [copiedCode, setCopiedCode] = useState<boolean>(false);
   const [mounted, setMounted] = useState<boolean>(false);
 
+  const isOpen = Boolean(submission);
+  const panelRef = useDialog(isOpen, onClose);
+
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  // ESC 키로 모달 닫기
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (submission) {
-      window.addEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'hidden';
-    }
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'unset';
-    };
-  }, [submission, onClose]);
 
   if (!submission || !mounted) return null;
 
   const isImage = submission.showcaseType === 'image';
   const isHtml = submission.showcaseType === 'html';
 
-  const handleCopyPrompt = () => {
+  const handleCopyPrompt = async () => {
     const textToCopy = submission.rawPromptText || submission.promptSnippet || '';
-    navigator.clipboard.writeText(textToCopy);
-    setCopiedPrompt(true);
-    setTimeout(() => setCopiedPrompt(false), 2000);
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      setCopiedPrompt(true);
+      setTimeout(() => setCopiedPrompt(false), 2000);
+    } catch {
+      /* 클립보드를 쓸 수 없는 브라우저에서는 조용히 무시합니다 */
+    }
   };
 
-  const handleCopyCode = () => {
-    if (submission.htmlCode) {
-      navigator.clipboard.writeText(submission.htmlCode);
+  const handleCopyCode = async () => {
+    if (!submission.htmlCode) return;
+    try {
+      await navigator.clipboard.writeText(submission.htmlCode);
       setCopiedCode(true);
       setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      /* 클립보드를 쓸 수 없는 브라우저에서는 조용히 무시합니다 */
     }
   };
 
@@ -80,61 +74,59 @@ export default function ArtifactViewerModal({
     if (onReactionAdded) onReactionAdded();
   };
 
-  // createPortal로 document.body에 직접 부착하여 상단 헤더를 포함한 화면 전체(100vw, 100vh)를 덮음
   return createPortal(
     <div
-      className="fixed inset-0 z-[99999] overflow-y-auto bg-black/75 backdrop-blur-md p-4 sm:p-6 md:p-8 flex items-center justify-center animate-fade-in"
+      className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-[2px] animate-fade-in sm:p-6"
       onClick={onClose}
     >
-      {/* 상세 모달 메인 카드 (뷰포트 90vh 이내 완벽 정렬 & 상단 헤더 고정) */}
       <div
-        className="relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-zinc-200 overflow-hidden my-auto flex flex-col max-h-[90vh]"
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="artifact-modal-title"
+        tabIndex={-1}
+        className="relative my-auto flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-[18px] border border-line bg-paper shadow-2xl focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* 1. 상단 모달 헤더 (동구_공모전 스타일 상세 헤더) */}
-        <div className="px-6 py-4.5 border-b border-[#e8ebe9] bg-white flex items-start justify-between gap-4 shrink-0">
-          <div className="space-y-1.5 min-w-0 flex-1">
-            {/* 상단 뱃지 & 메타 정보 행 */}
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`text-[10px] font-extrabold tracking-wider px-2 py-0.5 rounded-[4px] uppercase ${
-                  isImage
-                    ? 'bg-purple-50 text-purple-700'
-                    : isHtml
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'bg-[#eaf5f1] text-[#087a5b]'
-                }`}
-              >
-                {isImage ? '🎨 IMAGE SHOWCASE' : isHtml ? '⚡️ INTERACTIVE HTML' : '💬 PROMPT'}
+        {/* 헤더 */}
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="rounded-full bg-[#f4f4f4] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-[#4b4b4b]">
+                {isImage ? 'Image' : isHtml ? 'Live HTML' : 'Prompt'}
               </span>
 
-              <span className="text-xs text-[#717875] flex items-center gap-1 font-medium">
-                <Building2 className="w-3 h-3 text-[#717875]" />
+              <span className="flex items-center gap-1 text-[11px] text-muted">
+                <Building2 className="size-3" aria-hidden="true" />
                 {submission.department}
               </span>
-              <span className="text-xs text-[#717875]">·</span>
-              <span className="text-xs text-[#111312] font-semibold flex items-center gap-1">
-                <User className="w-3 h-3 text-[#717875]" />
+              <span className="text-[11px] text-[#dcdcdc]" aria-hidden="true">
+                ·
+              </span>
+              <span className="flex items-center gap-1 text-[11px] font-semibold text-ink">
+                <User className="size-3" aria-hidden="true" />
                 {submission.memberName}
               </span>
-              <span className="text-xs text-[#717875]">·</span>
-              <span className="text-xs text-[#717875] flex items-center gap-1">
-                <Calendar className="w-3 h-3 text-[#717875]" />
-                {submission.date}
+              <span className="text-[11px] text-[#dcdcdc]" aria-hidden="true">
+                ·
+              </span>
+              <span className="flex items-center gap-1 text-[11px] text-muted">
+                <Calendar className="size-3" aria-hidden="true" />
+                <time className="num">{submission.date}</time>
               </span>
             </div>
 
-            {/* 메인 작품 제목 */}
-            <h2 className="text-lg sm:text-xl font-bold text-[#111312] tracking-tight leading-snug">
+            <h2
+              id="artifact-modal-title"
+              className="text-[16px] font-bold leading-snug tracking-[-0.02em] text-ink sm:text-[18px]"
+            >
               {submission.title}
             </h2>
           </div>
 
-          {/* 우측 상단 컨트롤: AI 도구 로고 + 닫기 버튼 */}
-          <div className="flex items-center gap-2 shrink-0 pt-0.5">
-            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-[#f6f8f7] border border-[#e8ebe9]">
-              <AIToolLogo tool={submission.aiTool} className="w-4 h-4" />
-              <span className="text-xs font-bold text-[#111312]">{submission.aiTool}</span>
+          <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
+            <div className="hidden items-center gap-1.5 rounded-full border border-line bg-canvas px-2.5 py-1 sm:flex">
+              <span className="text-[11px] font-semibold text-ink">{submission.aiTool}</span>
             </div>
 
             {submission.promptUrl && submission.promptUrl !== '#' && (
@@ -142,103 +134,105 @@ export default function ArtifactViewerModal({
                 href={submission.promptUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2 rounded-full text-[#717875] hover:text-[#111312] hover:bg-[#f6f8f7] transition-colors"
-                title="원본 대화방 열기"
+                aria-label="원본 대화를 새 탭으로 열기"
+                className="flex size-8 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-[#cfcfcf] hover:text-ink"
               >
-                <ExternalLink className="w-4 h-4" />
+                <ExternalLink className="size-4" aria-hidden="true" />
               </a>
             )}
 
-            {/* 동구_공모전 스타일 원형 닫기 X 버튼 */}
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-[#f6f8f7] hover:bg-[#eef1ef] text-[#717875] hover:text-[#111312] flex items-center justify-center transition-colors cursor-pointer"
-              aria-label="닫기"
+              data-autofocus
+              aria-label="상세 보기 닫기"
+              className="flex size-8 cursor-pointer items-center justify-center rounded-full border border-line bg-paper text-muted transition-colors hover:border-[#cfcfcf] hover:text-ink"
             >
-              <X className="w-4 h-4" />
+              <X className="size-4" aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        {/* 2. 모달 본문 영역 (내부 스크롤) */}
-        <div className="p-6 space-y-6 flex-1 overflow-y-auto bg-[#fafbfa]">
-          {/* A. 이미지 전시일 때 */}
+        {/* 본문 */}
+        <div className="flex-1 space-y-5 overflow-y-auto bg-canvas p-5 sm:p-6">
+          {/* 이미지 */}
           {isImage && submission.imageUrl && (
-            <div className="space-y-3">
-              <div className="bg-zinc-950 rounded-xl overflow-hidden flex items-center justify-center p-3 border border-zinc-800 shadow-inner">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={submission.imageUrl}
-                  alt={submission.title}
-                  className="max-h-[440px] w-auto max-w-full object-contain rounded-lg"
-                />
-              </div>
+            <div className="flex items-center justify-center overflow-hidden rounded-[12px] border border-line bg-paper p-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={submission.imageUrl}
+                alt={submission.title}
+                className="max-h-[440px] w-auto max-w-full rounded-[8px] object-contain"
+              />
             </div>
           )}
 
-          {/* B. HTML 전시일 때 */}
+          {/* HTML */}
           {isHtml && submission.htmlCode && (
-            <div className="space-y-3">
-              {/* HTML 프리뷰 / 코드 토글 탭 바 */}
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#111312]">
-                  실시간 인터랙티브 웹 위젯
-                </span>
-                <div className="flex items-center bg-[#f6f8f7] p-0.5 rounded-lg border border-[#e8ebe9]">
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12px] font-semibold text-ink">인터랙티브 웹 위젯</span>
+                <div
+                  className="flex items-center gap-1 rounded-full border border-line bg-paper p-1"
+                  role="tablist"
+                  aria-label="HTML 보기 방식"
+                >
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeView === 'preview'}
                     onClick={() => setActiveView('preview')}
-                    className={`px-3 py-1 rounded-[6px] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                      activeView === 'preview'
-                        ? 'bg-white text-[#111312] shadow-2xs'
-                        : 'text-[#717875] hover:text-[#111312]'
+                    className={`flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold transition-colors ${
+                      activeView === 'preview' ? 'bg-ink text-white' : 'text-muted hover:text-ink'
                     }`}
                   >
-                    <Eye className="w-3.5 h-3.5" />
+                    <Eye className="size-3.5" aria-hidden="true" />
                     <span>실행 화면</span>
                   </button>
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeView === 'code'}
                     onClick={() => setActiveView('code')}
-                    className={`px-3 py-1 rounded-[6px] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                      activeView === 'code'
-                        ? 'bg-white text-[#111312] shadow-2xs'
-                        : 'text-[#717875] hover:text-[#111312]'
+                    className={`flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold transition-colors ${
+                      activeView === 'code' ? 'bg-ink text-white' : 'text-muted hover:text-ink'
                     }`}
                   >
-                    <Code2 className="w-3.5 h-3.5" />
+                    <Code2 className="size-3.5" aria-hidden="true" />
                     <span>HTML 소스</span>
                   </button>
                 </div>
               </div>
 
-              {/* 프레임 본체 */}
-              <div className="rounded-xl overflow-hidden border border-[#e8ebe9] bg-white shadow-xs">
+              <div className="overflow-hidden rounded-[12px] border border-line bg-paper">
                 {activeView === 'preview' ? (
                   <div className="relative">
                     <iframe
                       srcDoc={submission.htmlCode}
                       sandbox="allow-scripts"
-                      title="HTML Artifact Live Preview"
-                      className="w-full h-[400px] border-0 bg-white"
+                      title="HTML 위젯 실행 화면"
+                      className="h-[400px] w-full border-0 bg-paper"
                     />
-                    <div className="absolute bottom-2 right-2 px-2 py-1 bg-zinc-900/80 backdrop-blur-xs text-[10px] text-white rounded-md font-mono pointer-events-none">
+                    <div className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-ink/85 px-2 py-1 font-mono text-[10px] text-white">
                       Sandbox Isolated
                     </div>
                   </div>
                 ) : (
                   <div className="relative">
-                    <div className="p-4 bg-zinc-900 text-emerald-400 font-mono text-xs overflow-x-auto max-h-[400px]">
+                    <div className="max-h-[400px] overflow-x-auto bg-ink p-4 font-mono text-[11px] text-[#9fe3c9]">
                       <pre className="whitespace-pre-wrap">{submission.htmlCode}</pre>
                     </div>
                     <button
                       type="button"
                       onClick={handleCopyCode}
-                      className="absolute top-3 right-3 px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+                      className="absolute right-3 top-3 flex cursor-pointer items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20"
                     >
-                      {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                      <span>{copiedCode ? '복사됨!' : 'HTML 복사'}</span>
+                      {copiedCode ? (
+                        <Check className="size-3.5 text-[#9fe3c9]" aria-hidden="true" />
+                      ) : (
+                        <Copy className="size-3.5" aria-hidden="true" />
+                      )}
+                      <span>{copiedCode ? '복사됨' : 'HTML 복사'}</span>
                     </button>
                   </div>
                 )}
@@ -246,49 +240,50 @@ export default function ArtifactViewerModal({
             </div>
           )}
 
-          {/* C. 프롬프트 전문 (복사 가능) */}
-          <div className="bg-white p-5 rounded-xl border border-[#e8ebe9] space-y-2.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#087a5b]" />
-                <span className="text-xs font-bold text-[#111312]">
-                  제작에 사용된 AI 프롬프트 전문
-                </span>
-              </div>
+          {/* 프롬프트 전문 */}
+          <div className="space-y-2.5 rounded-[12px] border border-line bg-paper p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-ink">
+                제작에 사용된 AI 프롬프트
+              </span>
 
               <button
                 type="button"
                 onClick={handleCopyPrompt}
-                className="px-3 py-1.5 rounded-[8px] bg-[#f6f8f7] hover:bg-[#eef1ef] text-[#111312] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer border border-[#e8ebe9]"
+                className={`flex h-7 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[11px] font-semibold transition-colors ${
+                  copiedPrompt
+                    ? 'border-accent/30 bg-accent-soft text-accent'
+                    : 'border-line bg-paper text-ink hover:border-[#cfcfcf]'
+                }`}
               >
                 {copiedPrompt ? (
-                  <Check className="w-3.5 h-3.5 text-[#087a5b]" />
+                  <Check className="size-3.5" aria-hidden="true" />
                 ) : (
-                  <Copy className="w-3.5 h-3.5 text-[#717875]" />
+                  <Copy className="size-3.5 text-faint" aria-hidden="true" />
                 )}
-                <span>{copiedPrompt ? '프롬프트 복사됨!' : '프롬프트 복사'}</span>
+                <span>{copiedPrompt ? '복사됨' : '프롬프트 복사'}</span>
               </button>
             </div>
 
-            <div className="p-4 bg-[#f6f8f7] rounded-lg border border-[#e8ebe9] text-xs text-[#202724] font-mono leading-relaxed select-text whitespace-pre-wrap">
+            <div className="max-h-[240px] select-text overflow-y-auto whitespace-pre-wrap rounded-[10px] border border-line bg-canvas p-4 font-mono text-[11px] leading-relaxed text-ink">
               {submission.rawPromptText || submission.promptSnippet || '등록된 프롬프트 내용이 없습니다.'}
             </div>
           </div>
 
-          {/* D. 크루원 소감 및 추천 액션 바 */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white rounded-xl border border-[#e8ebe9]">
-            <div className="text-xs text-[#717875] flex items-center gap-2">
-              <span className="font-bold text-[#111312]">소감/팁:</span>
+          {/* 소감 & 추천 */}
+          <div className="flex flex-col justify-between gap-3 rounded-[12px] border border-line bg-paper p-4 sm:flex-row sm:items-center">
+            <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
+              <span className="font-semibold text-ink">소감 · 팁</span>
               <span>{submission.summaryNote || submission.promptSnippet || '동료들과 공유된 산출물입니다.'}</span>
             </div>
 
             <button
               type="button"
               onClick={handleLike}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f6f8f7] hover:bg-[#eaf5f1] text-xs font-bold text-[#111312] border border-[#e8ebe9] transition-colors cursor-pointer shrink-0 self-end sm:self-auto"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-end rounded-full border border-line bg-paper px-3 py-1.5 text-[11px] font-semibold text-ink transition-colors hover:border-[#cfcfcf] hover:bg-canvas sm:self-auto"
             >
-              <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-              <span>기발해요 {(submission.likesAwesome || 0)}</span>
+              <Flame className="size-3.5 text-[#f59e0b]" aria-hidden="true" />
+              <span className="num">기발해요 {submission.likesAwesome || 0}</span>
             </button>
           </div>
         </div>
