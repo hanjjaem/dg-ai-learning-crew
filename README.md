@@ -25,6 +25,8 @@
 >    직접 코드를 고쳐 볼 때만 [실습용 시작 폴더(ZIP)](https://hanjjaem.github.io/dg-ai-learning-crew/session16/bukhang-start.zip)를 받아 압축을 풉니다. 보기만 할 때는 필요 없습니다.
 > 2. **북항 불꽃축제** · [「불꽃놀이」 함께 쏘기](https://donggu-fireworks.bs-dg.workers.dev) · [영상 「GOOD BYE 2026」 보기 (1분 43초)](https://hanjjaem.github.io/dg-ai-learning-crew/session16/GOODBYE_2026.mp4)
 >    지금 접속한 사람들과 같은 하늘에 불꽃이 터집니다. 돔구장과 야시장은 상상으로 지은 것입니다. ([혼자 쏘는 예비 주소](https://hanjjaem.github.io/dg-ai-learning-crew/session16/fireworks/))
+> 3. **북항 3D 체험** · [찰칵갈매기로 북항친수공원 산책하기](https://bukhang-park.cream-loach-6490.chatgpt.site/)
+>    로그인 없이 PC에서 열립니다. WASD로 이동하고 Shift를 누른 채 달려 보세요. 좌우 버튼으로 해양생물 16종을 바꿔 볼 수 있습니다.
 
 **새 교육자료 만들기:** [교육주제 → 인터뷰 → 시나리오 → 웹 발표자료 워크플로우](workflows/education-web-deck/README.md). 에이전트에게 주제를 전달하고 인터뷰로 시나리오를 함께 확정하면 단일 HTML 제작·검증까지 진행합니다.
 

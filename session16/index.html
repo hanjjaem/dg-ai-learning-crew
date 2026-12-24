@@ -45,15 +45,22 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #cover h1{font-size:calc(23*var(--u));font-weight:880;letter-spacing:-.07em;line-height:.9;text-align:center}
 #cover .p{top:36%}
 #cover .cap{text-align:center;font-size:max(calc(2.6*var(--u)),16px);color:var(--ink);margin-top:calc(1.6*var(--u))}
-#go{pointer-events:auto;font:inherit;font-size:max(calc(1.8*var(--u)),15px);font-weight:750;color:#050506;background:var(--hot);border:0;border-radius:99px;min-height:44px;padding:calc(1*var(--u)) calc(3*var(--u));cursor:pointer}
-#go:hover{background:#ff9361}#go:focus-visible{outline:3px solid #fff;outline-offset:4px}
-#cover .btn{position:absolute;left:0;right:0;bottom:calc(3.4*var(--u));text-align:center}
+#cover .btn{position:absolute;left:0;right:0;bottom:calc(3.4*var(--u));display:flex;justify-content:center;gap:max(12px,calc(1.2*var(--u)))}
+#cover .btn>*{pointer-events:auto;display:inline-flex;align-items:center;font:inherit;font-size:max(calc(1.8*var(--u)),15px);font-weight:750;border:0;border-radius:99px;min-height:44px;padding:calc(1*var(--u)) max(18px,calc(2.4*var(--u)));cursor:pointer}
+#go{color:#050506;background:var(--hot)}
+#go:hover{background:#ff9361}
+#cover .btn a{color:var(--ink);background:#15171be6;box-shadow:inset 0 0 0 1px #ffffff75;text-decoration:none}
+#cover .btn a:hover{color:var(--hot);box-shadow:inset 0 0 0 1px currentColor}
+#cover .btn>*:focus-visible{outline:3px solid #fff;outline-offset:4px}
 #spring .src,#gate .src{right:auto;left:calc(6*var(--u));text-align:left}
 #cover .src{top:calc(3*var(--u));bottom:auto}
 </style>
 <section class="sc" id="cover" aria-label="표지">
   <div class="p"><h1 class="r" data-s="0">신입</h1><p class="cap r" data-s="0" style="--d:.3s">2026년, 우리 옆자리에 온 AI 이야기</p></div>
-  <p class="btn r" data-s="0" style="--d:.6s"><button id="go">시작</button></p>
+  <p class="btn r" data-s="0" style="--d:.6s">
+    <button id="go">발표 시작</button>
+    <a href="https://bukhang-park.cream-loach-6490.chatgpt.site/" target="_blank" rel="noopener noreferrer" aria-label="북항 3D 체험 (새 탭)">북항 3D 체험</a>
+  </p>
   <p class="src r" data-s="0" style="--d:.8s">← → 이동 · R 다시 보기 · F 전체화면 · N 원고 · M 소리</p>
 </section>
 
@@ -828,7 +835,7 @@ const flip=(b,p,f)=>{const o=$(p).classList.toggle('on',f);$(b).setAttribute('ar
 const mute=()=>{A.on=!A.on;$('#bM').setAttribute('aria-pressed',A.on);if(A.c)A.m.gain.setTargetAtTime(A.on?.75:0,A.c.currentTime,.05);else audio()};
 const full=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen?.())?.catch?.(()=>{})};
 addEventListener('keydown',e=>{
-  if(e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key;if((k===' '||k==='Enter')&&e.target.closest?.('button'))return;
+  if(e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key;if((k===' '||k==='Enter')&&e.target.closest?.('button,a'))return;
   if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(k)){e.preventDefault();if(!e.repeat)next()}
   else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k)){e.preventDefault();if(!e.repeat)prev()}
   else if(k==='Home')show(0,0);else if(k==='End')show(SC.length-1,0);
