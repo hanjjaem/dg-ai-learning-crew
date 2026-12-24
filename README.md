@@ -21,10 +21,10 @@
 > **2026. 12. 24. 세미나** · 2026년 AI가 한 일을 신입사원 한 명의 1년으로 보는 키노트. 우리는 그 시작에 있다
 > 방향키로 넘기고, N 원고 · S 출처 · R 다시 보기 · F 전체화면 · M 소리.
 >
-> 1. **크리스마스트리 만들기** · [완성본 「북항, 불 켜는 밤」 열기](https://hanjjaem.github.io/dg-ai-learning-crew/session16/tree/) · [크루용 시작 폴더 받기(ZIP)](https://hanjjaem.github.io/dg-ai-learning-crew/session16/bukhang-start.zip) · [복사해 쓸 프롬프트](session16/prompts.md)
->    ZIP은 압축을 풀고 `index.html`을 더블클릭하면 열립니다. 프롬프트로 진짜 날씨를 연결하고, 내 장면을 더합니다.
-> 2. **북항 불꽃축제** · [「불꽃놀이」 열기](https://hanjjaem.github.io/dg-ai-learning-crew/session16/fireworks/)
->    키보드를 누르면 글자마다 다른 불꽃이 터집니다. 돔구장과 야시장은 상상으로 지은 것입니다.
+> 1. **크리스마스트리 만들기** · [「북항, 불 켜는 밤」 바로 열기](https://hanjjaem.github.io/dg-ai-learning-crew/session16/tree/) · [복사해 쓸 프롬프트](session16/prompts.md)
+>    직접 코드를 고쳐 볼 때만 [실습용 시작 폴더(ZIP)](https://hanjjaem.github.io/dg-ai-learning-crew/session16/bukhang-start.zip)를 받아 압축을 풉니다. 보기만 할 때는 필요 없습니다.
+> 2. **북항 불꽃축제** · [「불꽃놀이」 함께 쏘기](https://donggu-fireworks.bs-dg.workers.dev)
+>    지금 접속한 사람들과 같은 하늘에 불꽃이 터집니다. 돔구장과 야시장은 상상으로 지은 것입니다. ([혼자 쏘는 예비 주소](https://hanjjaem.github.io/dg-ai-learning-crew/session16/fireworks/))
 
 **새 교육자료 만들기:** [교육주제 → 인터뷰 → 시나리오 → 웹 발표자료 워크플로우](workflows/education-web-deck/README.md). 에이전트에게 주제를 전달하고 인터뷰로 시나리오를 함께 확정하면 단일 HTML 제작·검증까지 진행합니다.
 
